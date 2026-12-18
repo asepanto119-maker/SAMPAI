@@ -26,7 +26,7 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ queued: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loc = useLocation(pkg?.home ?? null, mode === "firebase");
+  const loc = useLocation(pkg?.home ?? null, mode === "server");
 
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 15_000);

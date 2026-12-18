@@ -18,7 +18,7 @@ const ENTRIES: { href: string; icon: IconName; title: string; who: string; desc:
 ];
 
 export default function Home() {
-  const { mode, setMode, firebaseAvailable, source, resetDemo } = useApp();
+  const { mode, setMode, serverAvailable, status, source, resetDemo } = useApp();
   const [generatedAt, setGeneratedAt] = useState<number | null>(null);
   const [resetting, setResetting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -57,15 +57,15 @@ export default function Home() {
                   Sedang memakai <strong className="text-on-surface">{MODE_LABEL[mode]}</strong>.{" "}
                   {mode === "demo"
                     ? "2.000 paket simulasi tersimpan di peramban ini. Buka dashboard di tab lain untuk melihat perubahan langsung."
-                    : "Data dibaca langsung dari Firestore (±300 paket simulasi)."}
+                    : "Data dibaca dari database MySQL lewat server aplikasi. Login petugas memakai akun di database."}
                 </p>
                 {mode === "demo" && generatedAt && (
                   <p className="mt-1 text-body-md text-muted">Data demo dibuat {formatWaktuLengkap(generatedAt)}.</p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {firebaseAvailable && (
+                  {serverAvailable && (
                     <div role="radiogroup" aria-label="Pilih sumber data" className="flex gap-2">
-                      {(["firebase", "demo"] as const).map((m) => (
+                      {(["server", "demo"] as const).map((m) => (
                         <button
                           key={m}
                           type="button"
@@ -96,8 +96,15 @@ export default function Home() {
                     </Button>
                   )}
                 </div>
-                {!firebaseAvailable && (
-                  <p className="mt-2 text-body-md text-muted">Firebase belum dikonfigurasi, jadi Mode Demo lokal dipakai. Lihat README untuk mengisi .env.local.</p>
+                {status && !serverAvailable && (
+                  <p className="mt-2 text-body-md text-muted">
+                    Server MySQL belum siap ({status.mysql_reason ?? "tidak terhubung"}), jadi Mode Demo lokal dipakai. Lihat README bagian MySQL.
+                  </p>
+                )}
+                {status && (
+                  <p className="mt-1 text-body-md text-muted">
+                    Analisis AI: {status.gemini ? "Gemini aktif" : "Gemini belum dikonfigurasi, memakai aturan cadangan"}.
+                  </p>
                 )}
                 <p role="status" className="mt-2 text-body-md text-on-success-soft">
                   {msg}

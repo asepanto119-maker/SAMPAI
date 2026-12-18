@@ -1,5 +1,5 @@
 // Aturan deterministik: keterlambatan dan deteksi kejanggalan (PRD §10).
-// Dijalankan di aplikasi (tanpa Cloud Functions) karena project memakai Firebase paket Spark.
+// Dijalankan dari data yang sama di klien maupun server, tanpa layanan terjadwal terpisah.
 
 import { centroid, distanceM } from "./geo";
 import { endOfWitaDay } from "./format";

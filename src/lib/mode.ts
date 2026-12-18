@@ -1,25 +1,31 @@
-// Pemilihan sumber data. Firebase dipakai bila konfigurasinya diisi di .env.local;
-// Mode Demo lokal tetap bisa dipilih sebagai cadangan saat pitching.
+// Pemilihan sumber data: Server MySQL bila tersedia, Mode Demo lokal sebagai cadangan (dipilih di halaman awal).
 
 import type { DataMode } from "./data/source";
 
-export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
-};
-
-export const FIREBASE_CONFIGURED = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+export interface ServiceStatus {
+  mysql: boolean;
+  mysql_reason: string | null;
+  gemini: boolean;
+  quick_login: boolean;
+}
 
 const KEY = "sampai:mode";
 
-export function getMode(): DataMode {
-  if (!FIREBASE_CONFIGURED) return "demo";
+export async function fetchStatus(): Promise<ServiceStatus> {
   try {
-    return localStorage.getItem(KEY) === "demo" ? "demo" : "firebase";
+    const r = await fetch("/api/status", { cache: "no-store" });
+    return (await r.json()) as ServiceStatus;
   } catch {
-    return "firebase";
+    return { mysql: false, mysql_reason: "Server tidak terjangkau", gemini: false, quick_login: false };
+  }
+}
+
+export function preferredMode(serverAvailable: boolean): DataMode {
+  if (!serverAvailable) return "demo";
+  try {
+    return localStorage.getItem(KEY) === "demo" ? "demo" : "server";
+  } catch {
+    return "server";
   }
 }
 
@@ -27,11 +33,11 @@ export function setMode(mode: DataMode) {
   try {
     localStorage.setItem(KEY, mode);
   } catch {
-    /* penyimpanan diblokir: mode kembali ke bawaan saat dimuat ulang */
+    /* mode kembali ke bawaan saat dimuat ulang */
   }
 }
 
 export const MODE_LABEL: Record<DataMode, string> = {
   demo: "Mode Demo lokal",
-  firebase: "Firebase",
+  server: "Server MySQL",
 };

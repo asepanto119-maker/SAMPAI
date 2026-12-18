@@ -34,7 +34,7 @@ export default function JadwalUlangPage({ params }: { params: Promise<{ id: stri
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ queued: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loc = useLocation(pkg?.home ?? null, mode === "firebase");
+  const loc = useLocation(pkg?.home ?? null, mode === "server");
   const chosenDate = date ?? dates[0];
 
   if (load !== "ready") return <LoadingState what="data paket" />;

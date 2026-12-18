@@ -45,7 +45,7 @@ describe("seed Mode Demo (2.000 paket)", async () => {
   });
 });
 
-describe("seed Firestore (300 paket)", async () => {
+describe("seed kecil (300 paket)", async () => {
   const seed = await generateSeed({ total: 300, now: NOW, salt: "uji" });
   it("300 paket, angka tetap dihitung dari data", () => {
     expect(seed.packages).toHaveLength(300);
@@ -54,7 +54,7 @@ describe("seed Firestore (300 paket)", async () => {
     expect(detectAnomalies(seed.packages, KELURAHAN)).toHaveLength(4);
     expect(seed.packages.some((p) => p.id === DEMO_PACKAGE_ID)).toBe(true);
   });
-  it("jumlah tulis seed jauh di bawah kuota harian Spark", () => {
+  it("jumlah baris seed kecil tetap wajar", () => {
     const writes = seed.packages.length + seed.logs.length + seed.disputes.length + seed.users.length;
     expect(writes).toBeLessThan(5000);
   });

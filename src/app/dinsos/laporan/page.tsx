@@ -84,7 +84,7 @@ export default function LaporanPage() {
             Laporan Penyaluran Bansos Barang · SAMPAI Kota Makassar
           </h2>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-body-md text-muted">
-            Triwulan IV 2026 · dihasilkan {formatWaktuLengkap(report.generated_at)} · sumber {mode === "firebase" ? "Firestore" : "Mode Demo lokal"} <SimBadge />
+            Triwulan IV 2026 · dihasilkan {formatWaktuLengkap(report.generated_at)} · sumber {mode === "server" ? "Server MySQL" : "Mode Demo lokal"} <SimBadge />
           </p>
         </header>
 
@@ -167,7 +167,7 @@ export default function LaporanPage() {
         </section>
 
         <footer className="mt-6 border-t border-border pt-3 text-body-md text-muted">
-          Setiap angka dihitung dari log serah terima. {mode === "firebase" ? "Di Firestore, log serah terima hanya bisa ditambah, tidak bisa diubah atau dihapus petugas (Security Rules)." : "Mode Demo menyimpan log di peramban ini untuk keperluan presentasi."} Prototipe Makassar Hackathon 2026, bukan dokumen resmi.
+          Setiap angka dihitung dari log serah terima. {mode === "server" ? "Di MySQL, log serah terima dijaga trigger sehingga hanya bisa ditambah, tidak bisa diubah atau dihapus." : "Mode Demo menyimpan log di peramban ini untuk keperluan presentasi."} Prototipe Makassar Hackathon 2026, bukan dokumen resmi.
         </footer>
       </article>
     </div>

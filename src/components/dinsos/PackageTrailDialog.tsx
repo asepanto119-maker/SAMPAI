@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/ui/States";
 
 /** Jejak lengkap satu paket untuk Admin Dinsos. Membuka jejak & foto tercatat di log akses. */
 export function PackageTrailDialog({ packageId, onClose }: { packageId: string | null; onClose: () => void }) {
-  const { pkgById, snapshot, now, logAccess, source } = useApp();
+  const { pkgById, snapshot, now, logAccess, getPhoto } = useApp();
   const pkg = packageId ? pkgById.get(packageId) : undefined;
   const [photo, setPhoto] = useState<{ state: "tutup" } | { state: "memuat" } | { state: "ada"; src: string; sample: boolean } | { state: "kosong" }>({ state: "tutup" });
 
@@ -26,13 +26,10 @@ export function PackageTrailDialog({ packageId, onClose }: { packageId: string |
   const showPhoto = async () => {
     if (!pkg) return;
     setPhoto({ state: "memuat" });
-    logAccess("LIHAT_FOTO_BUKTI", pkg.id);
-    if (pkg.delivery_proof?.photo_sample) {
-      setPhoto({ state: "ada", src: pkg.delivery_proof.photo_sample, sample: true });
-      return;
-    }
-    const src = await source?.getPhoto("proof", pkg.id);
-    setPhoto(src ? { state: "ada", src, sample: false } : { state: "kosong" });
+    // getPhoto selalu mencatat akses (di server pada mode MySQL), termasuk untuk foto contoh simulasi.
+    const src = await getPhoto("proof", pkg.id).catch(() => null);
+    const sample = pkg.delivery_proof?.photo_sample ?? null;
+    setPhoto(src ? { state: "ada", src, sample: false } : sample ? { state: "ada", src: sample, sample: true } : { state: "kosong" });
   };
 
   return (

@@ -5,10 +5,14 @@ import { openDB, type IDBPDatabase } from "idb";
 import { generateSeed, SEED_VERSION } from "../seed/generate";
 import { DEMO_SALT, lookupKeyHash } from "../domain/hash";
 import { normalizePackageCode } from "../domain/codes";
-import { buildDispute, toPublicStatus } from "../domain/mutations";
-import type { AccessLog, AnomalyRecord, Dispute, HandoverLog, Package } from "../domain/types";
+import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
+import { actionPhoto, buildFromAction, type PackageAction, type RecipientRequest } from "../domain/actions";
+import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package } from "../domain/types";
 import { newId } from "../domain/codes";
-import type { DataSource, NewDisputeRequest, PublicQuery, Snapshot } from "./source";
+import { kelurahanByName } from "../seed/kelurahan";
+import type { PhotoStats } from "../offline/queue";
+import { checkPhotoRemote, photoCheckByRules } from "./photo-check-client";
+import type { ActionResult, DataSource, NewDisputeRequest, PublicQuery, Snapshot } from "./source";
 
 const DB_NAME = "sampai-demo";
 const STORES = ["packages", "logs", "anomalies", "disputes", "access_logs", "photos", "meta"] as const;
@@ -29,7 +33,8 @@ export class LocalDemoSource implements DataSource {
   private started: Promise<void> | null = null;
   private generatedAt: number | null = null;
 
-  start(): Promise<void> {
+  start(_user?: AppUser | null): Promise<void> {
+    void _user;
     if (!this.started) this.started = this.load();
     return this.started;
   }
@@ -154,32 +159,40 @@ export class LocalDemoSource implements DataSource {
     this.channel?.postMessage({ type: "put", store, records } satisfies Msg);
   }
 
-  async commitPackage(pkgId: string, build: Parameters<DataSource["commitPackage"]>[1], photo?: { data_url: string } | null) {
+  async perform(action: PackageAction, user: AppUser): Promise<ActionResult> {
     await this.start();
     const db = await this.open();
-    const current = (await db.get("packages", pkgId)) as Package | undefined;
-    if (!current) return { ok: false as const, reason: `Kode paket ${pkgId} tidak ditemukan.` };
-    const built = await build(current);
+    const current = (await db.get("packages", action.package_id)) as Package | undefined;
+    if (!current) return { ok: false, reason: `Kode paket ${action.package_id} tidak ditemukan.` };
+    const built = buildFromAction(current, user, action);
     if (!built.ok) return built;
-    if (photo) await db.put("photos", { id: `proof:${pkgId}`, data_url: photo.data_url, created_at: Date.now() });
+    const photo = action.kind === "reschedule" ? null : actionPhoto(action);
+    if (photo) await db.put("photos", { id: `proof:${action.package_id}`, data_url: photo, created_at: Date.now() });
     await this.put("packages", [built.pkg]);
     await this.put("logs", [built.log]);
     this.emit();
-    return { ok: true as const, pkg: built.pkg };
+    return { ok: true, pkg: built.pkg };
   }
 
-  async patchPackage(pkgId: string, patch: (pkg: Package) => Package) {
+  async checkPhoto(packageId: string, stats: PhotoStats) {
     const db = await this.open();
-    const current = (await db.get("packages", pkgId)) as Package | undefined;
+    const photo = (await db.get("photos", `proof:${packageId}`)) as { data_url: string } | undefined;
+    const r = photo ? await checkPhotoRemote(photo.data_url, stats) : photoCheckByRules(stats);
+    const current = (await db.get("packages", packageId)) as Package | undefined;
     if (!current) return;
-    await this.put("packages", [patch(current)]);
+    await this.put("packages", [applyPhotoCheck(current, r.status, r.note, r.source)]);
     this.emit();
   }
 
-  async createPackage(pkg: Package, log: HandoverLog) {
-    await this.put("packages", [pkg]);
-    await this.put("logs", [log]);
+  async addRecipient(req: RecipientRequest, user: AppUser) {
+    const kel = kelurahanByName(req.kelurahan);
+    if (!kel) return { ok: false as const, reason: "Kelurahan tidak dikenal." };
+    const kode4 = Math.floor(Math.random() * 10_000).toString().padStart(4, "0");
+    const built = await buildRecipient({ ...req, kelurahan: kel, kode4 }, user, Date.now(), DEMO_SALT, new Set(this.snap.packages.map((p) => p.id)));
+    await this.put("packages", [built.pkg]);
+    await this.put("logs", [built.log]);
     this.emit();
+    return { ok: true as const, pkg: built.pkg, kode4 };
   }
 
   async saveAnomalyRecord(rec: AnomalyRecord) {
@@ -203,12 +216,14 @@ export class LocalDemoSource implements DataSource {
     this.emit();
   }
 
-  async logAccess(entry: Omit<AccessLog, "id">) {
-    await this.put("access_logs", [{ ...entry, id: newId("akses") }]);
+  async logAccess(user: AppUser, action: AccessAction, target: string) {
+    const entry: AccessLog = { id: newId("akses"), actor_uid: user.uid, actor_name: user.name, actor_role: user.role, action, target, at: Date.now() };
+    await this.put("access_logs", [entry]);
     this.emit();
   }
 
-  async getPhoto(kind: "proof" | "dispute", id: string) {
+  async getPhoto(kind: "proof" | "dispute", id: string, user: AppUser) {
+    await this.logAccess(user, kind === "proof" ? "LIHAT_FOTO_BUKTI" : "LIHAT_FOTO_SANGGAH", id);
     const db = await this.open();
     const rec = (await db.get("photos", `${kind}:${id}`)) as { data_url: string } | undefined;
     return rec?.data_url ?? null;

@@ -15,7 +15,7 @@ import { MODE_LABEL } from "@/lib/mode";
 const ROLE_ICON: Record<string, IconName> = { gudang_01: "warehouse", kel_mangasa: "apartment", agen_mangasa_01: "local_shipping", dinsos_01: "dashboard" };
 
 export default function LoginPage() {
-  const { mode, user, sessionReady, loginFirebase, quickLogin } = useApp();
+  const { mode, user, sessionReady, loginPassword, quickLogin, status } = useApp();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,7 +48,7 @@ export default function LoginPage() {
       <main id="konten" className="mx-auto flex max-w-xl flex-col gap-8 px-4 py-8">
         <section aria-labelledby="judul-masuk" className="flex flex-col gap-4">
           <h1 id="judul-masuk" className="text-display-sm text-navy">Masuk akun petugas</h1>
-          {mode === "firebase" ? (
+          {mode === "server" ? (
             <form
               className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5"
               onSubmit={async (e) => {
@@ -59,7 +59,7 @@ export default function LoginPage() {
                   return;
                 }
                 setBusy("form");
-                const r = await loginFirebase(email, password);
+                const r = await loginPassword(email, password);
                 if (!r.ok) setError(r.reason);
                 setBusy(null);
               }}
@@ -88,12 +88,12 @@ export default function LoginPage() {
               </Button>
               <p className="flex items-center gap-2 text-body-md text-muted">
                 <Icon name="shield" size={18} />
-                Login lewat Firebase Authentication. Setiap serah terima tercatat atas nama akun Anda.
+                Kata sandi disimpan sebagai hash scrypt di server. Setiap serah terima tercatat atas nama akun Anda.
               </p>
             </form>
           ) : (
             <p className="rounded-lg border border-border bg-surface p-4 text-body-md text-muted">
-              Mode Demo lokal tidak memakai email dan kata sandi. Pilih peran di bawah. Login email aktif saat aplikasi tersambung ke Firebase.
+              Mode Demo lokal tidak memakai email dan kata sandi. Pilih peran di bawah. Login email aktif saat aplikasi tersambung ke server MySQL.
             </p>
           )}
           <p role="alert" className="text-body-md text-danger-strong">
@@ -101,6 +101,7 @@ export default function LoginPage() {
           </p>
         </section>
 
+        {(mode === "demo" || status?.quick_login) && (
         <section aria-labelledby="judul-cepat" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id="judul-cepat" className="text-headline-md">
@@ -130,6 +131,7 @@ export default function LoginPage() {
             ))}
           </ul>
         </section>
+        )}
       </main>
     </div>
   );

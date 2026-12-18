@@ -50,7 +50,7 @@ function Scan() {
     const k = kelurahanByName(pkg?.kelurahan ?? user.kelurahan ?? "");
     return k?.office ?? null;
   }, [user, pkg]);
-  const loc = useLocation(simTarget, mode === "firebase");
+  const loc = useLocation(simTarget, mode === "server");
 
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 15_000);

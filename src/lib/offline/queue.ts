@@ -2,7 +2,7 @@
 // dengan status "Menunggu sinkron", lalu dikirim saat online kembali.
 
 import { openDB, type IDBPDatabase } from "idb";
-import type { CapturedPoint, RescheduleInput } from "../domain/mutations";
+import type { PackageAction } from "../domain/actions";
 import type { DataMode } from "../data/source";
 
 export type QueueKind = "handover" | "deliver" | "reschedule";
@@ -14,11 +14,8 @@ export interface QueueItem {
   mode: DataMode;
   actor_uid: string;
   created_at: number;
-  point: CapturedPoint | null;
-  photo_data_url: string | null;
+  action: PackageAction;
   photo_stats: PhotoStats | null;
-  deliver?: { face_verified: boolean; face_score: number };
-  reschedule?: Omit<RescheduleInput, "point" | "has_photo">;
   state: "MENUNGGU" | "GAGAL";
   error: string | null;
 }

@@ -98,7 +98,7 @@ export default function RingkasanPage() {
         title="Ringkasan penyaluran"
         desc={
           <span className="inline-flex flex-wrap items-center gap-2">
-            Triwulan IV 2026 · Kota Makassar · {mode === "firebase" ? "pembaruan langsung dari Firestore" : "pembaruan langsung dari Mode Demo"} <SimBadge />
+            Triwulan IV 2026 · Kota Makassar · {mode === "server" ? "pembaruan tiap 3 detik dari server MySQL" : "pembaruan langsung dari Mode Demo"} <SimBadge />
           </span>
         }
         actions={

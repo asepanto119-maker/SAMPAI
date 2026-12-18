@@ -1,4 +1,4 @@
-// Pembangun perubahan data (murni, tanpa I/O). Dipakai bersama oleh Mode Demo dan Firestore
+// Pembangun perubahan data (murni, tanpa I/O). Dipakai bersama oleh Mode Demo dan server MySQL
 // sehingga aturan serah terima selalu sama di kedua mode.
 
 import { canDeliver, canReschedule, planHandover } from "./status";

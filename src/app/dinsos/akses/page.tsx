@@ -22,7 +22,7 @@ export default function AksesPage() {
     <div>
       <PageHeader
         title="Log akses data"
-        desc={`Setiap kali Admin Dinsos membuka data sensitif (foto bukti, jejak paket, sanggah) atau mengunduh laporan, aksesnya tercatat di sini. ${mode === "firebase" ? "Di Firestore, log ini hanya bisa ditambah." : ""}`}
+        desc={`Setiap kali Admin Dinsos membuka data sensitif (foto bukti, jejak paket, sanggah) atau mengunduh laporan, aksesnya tercatat di sini. ${mode === "server" ? "Di MySQL, log ini dijaga trigger sehingga hanya bisa ditambah." : ""}`}
       />
       {logs.length === 0 ? (
         <EmptyState icon="visibility" title="Belum ada akses tercatat">Buka jejak paket atau foto bukti dari halaman Kejanggalan untuk melihat catatannya muncul di sini.</EmptyState>

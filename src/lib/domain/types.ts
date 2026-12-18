@@ -1,4 +1,4 @@
-// Model data SAMPAI. Bentuk yang sama dipakai Mode Demo lokal dan Firestore.
+// Model data SAMPAI. Bentuk yang sama dipakai Mode Demo lokal dan server MySQL.
 // Semua waktu disimpan sebagai epoch milidetik (UTC) dan ditampilkan dalam WITA.
 
 export type PackageStatus =

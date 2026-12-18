@@ -29,7 +29,7 @@ Buka http://localhost:3000. Tanpa konfigurasi apa pun aplikasi berjalan di **Mod
 | `npm run dev` | Server pengembangan |
 | `npm run build && npm start` | Build produksi (service worker PWA aktif di mode ini) |
 | `npm run check` | Lint, typecheck, unit test, cek kata terlarang |
-| `npm run seed:firestore` | Isi Firestore dengan ±300 paket + akun demo (`-- --reset` untuk menghapus data lama dulu) |
+| `npm run db:setup` | Buat database MySQL, tabel, trigger, akun demo, dan 2.000 paket simulasi (`-- --reset` untuk membuat ulang) |
 
 ## Alur demo 3 menit
 
@@ -40,38 +40,36 @@ Buka http://localhost:3000. Tanpa konfigurasi apa pun aplikasi berjalan di **Mod
 
 Sesi login Mode Demo berlaku per tab, jadi tab petugas dan tab Dinsos bisa dibuka bersamaan. Tombol "Atur ulang data demo" di halaman awal membuat ulang data simulasi.
 
-## Menyambungkan Firebase (paket Spark) dan Gemini
+## Menyambungkan MySQL dan Gemini
 
-Hanya **Authentication** dan **Cloud Firestore** yang dipakai. Tidak ada Cloud Functions, Cloud Storage, atau App Hosting, jadi tidak perlu paket Blaze.
+Data utama disimpan di **MySQL 8** (atau MariaDB 10.6+). Peramban tidak pernah terhubung langsung ke database: semua baca dan tulis lewat Route Handler Next.js yang memeriksa sesi dan peran.
 
-1. Buat project Firebase, aktifkan **Authentication > Email/Password** dan **Firestore Database**.
-2. Tambahkan Web app, salin konfigurasinya ke `.env.local` (lihat `.env.example`).
-3. Buat service account (Project settings > Service accounts > Generate new private key), isi `FIREBASE_SERVICE_ACCOUNT_KEY` dengan isi JSON-nya. Isi `LOOKUP_SALT` dengan string acak panjang dan `NEXT_PUBLIC_DEMO_PASSWORD` dengan kata sandi khusus demo.
-4. Terapkan Security Rules dari `firestore.rules` (Konsol > Firestore > Rules, atau `firebase deploy --only firestore:rules` bila memakai Firebase CLI).
-5. `npm run seed:firestore` membuat akun demo per peran (email `<uid>@sampai.test`, misalnya `agen.mangasa.01@sampai.test`) dan ±300 paket. Skrip mencetak jumlah tulis; seed penuh sekitar 1.800 tulis, jauh di bawah kuota harian Spark 20.000.
-6. Isi `GEMINI_API_KEY` dari Google AI Studio. Tanpa kunci, fitur AI memakai aturan cadangan dan diberi label "mode tanpa Gemini".
+1. Jalankan MySQL. Dengan Laragon: buka Laragon lalu klik **Start All** (bawaan: user `root` tanpa kata sandi di port 3306).
+2. Salin `.env.example` menjadi `.env.local`, isi `DATABASE_URL`, `AUTH_SECRET` (minimal 32 karakter acak), `LOOKUP_SALT` (minimal 16 karakter acak), `DEMO_PASSWORD`, dan `GEMINI_API_KEY`.
+3. `npm run db:setup` membuat database `sampai`, semua tabel, trigger append-only, akun demo per peran (email `<uid>@sampai.test`, misalnya `agen.mangasa.01@sampai.test`, kata sandi `DEMO_PASSWORD`), dan 2.000 paket simulasi. `-- --reset` membuat ulang dari awal.
+4. `npm run dev`. Halaman awal menampilkan pilihan sumber data **Server MySQL** atau **Mode Demo lokal**, sehingga Mode Demo tetap tersedia sebagai cadangan saat pitching.
 
-Begitu `NEXT_PUBLIC_FIREBASE_*` terisi, halaman awal menampilkan pilihan sumber data **Firebase** atau **Mode Demo lokal**, sehingga Mode Demo tetap tersedia sebagai cadangan saat pitching.
+Tanpa `GEMINI_API_KEY`, fitur AI memakai aturan cadangan dan diberi label "mode tanpa Gemini".
 
-### Deploy ke Vercel (Hobby)
+### Deploy
 
-Impor repositori di Vercel, isi environment variable yang sama dengan `.env.local`, lalu deploy. Kunci Gemini dan service account hanya dibaca oleh Route Handler di server.
+Vercel Hobby tetap bisa dipakai, tetapi butuh MySQL yang bisa diakses dari internet (misalnya MySQL dari penyedia hosting atau layanan MySQL terkelola). Isi environment variable yang sama dengan `.env.local`, jalankan `npm run db:setup` sekali ke database tersebut, lalu matikan `DEMO_QUICK_LOGIN` setelah masa pitching.
 
 ## Arsitektur singkat
 
 - **Next.js 15 (App Router) + TypeScript + Tailwind v4.** Satu basis kode untuk PWA mobile dan dashboard desktop. Token desain dari `DESIGN.md`.
-- **Lapisan data** `src/lib/data`: satu kontrak `DataSource` dengan dua implementasi, `LocalDemoSource` (IndexedDB + BroadcastChannel) dan `FirebaseSource` (Firestore `onSnapshot`). Aturan serah terima dipakai bersama di `src/lib/domain/mutations.ts`.
+- **Lapisan data** `src/lib/data`: satu kontrak `DataSource` dengan dua implementasi, `LocalDemoSource` (IndexedDB + BroadcastChannel) dan `ServerSource` (Route Handler + MySQL, sinkronisasi bertahap tiap 3 detik memakai kolom `seq`). Aturan serah terima dipakai bersama di `src/lib/domain/actions.ts`, sehingga server menolak transisi yang tidak sah walau permintaan dikirim di luar aplikasi.
 - **Aturan domain** `src/lib/domain`: state machine status paket, terlambat lebih dari 24 jam per tahap, klaster GPS (minimal 5 paket, radius 15 m, 60 menit, kecuali posko), foto meragukan, lokasi jauh dari rumah, penyelesaian terlalu cepat.
-- **Route Handler** `src/app/api`: `ai/cek-foto` (Gemini multimodal), `ai/ringkas`, `ai/laporan`, `ai/chat` (function calling terbatas), `warga/status`, `warga/sanggah`, `dinsos/kunci-cek` (Firebase Admin).
+- **Route Handler** `src/app/api`: `ai/cek-foto` (Gemini multimodal), `ai/ringkas`, `ai/laporan`, `ai/chat` (function calling terbatas), `auth/*` (scrypt + token HMAC per tab), `data` (sinkronisasi), `paket/aksi`, `paket/cek-foto`, `paket`, `anomali`, `sanggah/[id]`, `akses`, `foto`, `warga/status`, `warga/sanggah`, `status`.
 - **Peta:** Leaflet + OpenStreetMap tanpa billing; otomatis memakai Google Maps bila `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` diisi.
 - **Offline:** antrean IndexedDB untuk serah terima, bukti terima, dan jadwal ulang, dengan tombol "Sinkronkan sekarang" dan sakelar simulasi sinyal terputus. Service worker menyimpan halaman yang pernah dibuka.
 
 ## Pelindungan data pribadi
 
-- Tidak ada NIK di QR, di Firestore, atau di peramban. Cek status dengan 4 digit memakai hash bergaram (salt di server).
+- Tidak ada NIK di QR, di database, atau di peramban. Cek status dengan 4 digit memakai hash bergaram (salt di server).
 - Nama penerima hanya disimpan tersamar (`S*** (RT 03)`). Formulir penerima simulasi tidak punya kolom NIK.
 - Foto wajah tidak pernah diambil atau disimpan; hanya hasil verifikasi simulasi.
-- Security Rules berbasis peran: `handover_logs` dan `access_logs` hanya bisa ditambah, foto bukti hanya untuk Admin Dinsos, koleksi tidak terbuka untuk publik.
+- Akses berbasis peran di server: pelaku setiap serah terima diambil dari sesi login, bukan dari isi permintaan. Trigger MySQL menolak UPDATE dan DELETE pada `handover_logs` dan `access_logs`. Foto bukti hanya untuk Admin Dinsos, dan setiap pembukaan foto dicatat oleh server.
 - Setiap akses Admin Dinsos ke foto bukti, jejak paket, sanggah, dan laporan tercatat di Log akses data.
 - Halaman privasi warga: `/warga/privasi`.
 
@@ -83,5 +81,6 @@ Target WCAG 2.2 AA: kontras warna AA, target sentuh minimal 48 px, label pada se
 
 - Integrasi Dukcapil (SPLP), DTSEN, Lontara+, dan Bulog/PT Pos disimulasikan.
 - Verifikasi wajah adalah simulasi; tidak ada pencocokan biometrik sungguhan.
-- Mode Demo menyimpan data di peramban, sehingga log di mode ini tidak tahan ubah seperti di Firestore.
+- Mode Demo menyimpan data di peramban, sehingga log di mode ini tidak tahan ubah seperti di MySQL.
+- Pembaruan dashboard di mode MySQL memakai polling bertahap tiap 3 detik, bukan push.
 - Bukan layanan resmi pemerintah.

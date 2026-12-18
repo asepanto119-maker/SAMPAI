@@ -25,7 +25,7 @@ export function demoUser(uid: string): AppUser | undefined {
   return DEMO_USERS.find((u) => u.uid === uid);
 }
 
-/** Email akun Firebase untuk tiap akun demo (dibuat oleh skrip seed) */
+/** Email akun demo di MySQL (dibuat oleh skrip db:setup), mis. agen.mangasa.01@sampai.test */
 export function demoEmail(uid: string): string {
   return `${uid.replace(/_/g, ".")}@sampai.test`;
 }

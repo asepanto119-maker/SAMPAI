@@ -122,7 +122,7 @@ function CekStatus() {
         {state.kind === "loading" && <LoadingState what="status paket" />}
         {state.kind === "error" && (
           <ErrorState title="Status belum bisa dicek" action={<Button variant="secondary" onClick={() => setState({ kind: "idle" })}>Coba lagi</Button>}>
-            {state.text} {mode === "firebase" ? "Bila berulang, hubungi kantor kelurahan." : ""}
+            {state.text} {mode === "server" ? "Bila berulang, hubungi kantor kelurahan." : ""}
           </ErrorState>
         )}
         {state.kind === "done" && state.results.length === 0 && (

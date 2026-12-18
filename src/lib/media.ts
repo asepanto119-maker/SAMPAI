@@ -1,4 +1,4 @@
-// Kompresi foto di perangkat (tanpa Cloud Storage): JPEG maks. 640 px agar muat di dokumen Firestore.
+// Kompresi foto di perangkat: JPEG maks. 640 px agar ringan dikirim dari lapangan dan disimpan di database.
 
 import type { PhotoStats } from "./offline/queue";
 

@@ -79,8 +79,7 @@ function Sanggah() {
 }
 
 function Detail({ d }: { d: Dispute }) {
-  const { pkgById, snapshot, anomalies, source, logAccess } = useAppData();
-  const updateDisputeStatus = source ? (id: string, patch: Partial<Pick<Dispute, "status" | "response_note">>) => source.updateDispute(id, patch) : null;
+  const { pkgById, snapshot, anomalies, logAccess, getPhoto, updateDispute: updateDisputeStatus } = useAppData();
   const pkg = pkgById.get(d.package_id);
   const anomaly = anomalies.find((a) => a.affected_package_ids.includes(d.package_id) && a.status !== "RESOLVED");
   const [note, setNote] = useState(d.response_note ?? "");
@@ -123,7 +122,7 @@ function Detail({ d }: { d: Dispute }) {
         {d.has_photo && (
           <div className="mt-3">
             {photo === null ? (
-              <Button variant="secondary" icon="visibility" onClick={async () => { setPhoto("memuat"); logAccess("LIHAT_FOTO_SANGGAH", d.id); setPhoto((await source?.getPhoto("dispute", d.id)) ?? null); }}>
+              <Button variant="secondary" icon="visibility" onClick={async () => { setPhoto("memuat"); setPhoto((await getPhoto("dispute", d.id).catch(() => null)) ?? null); }}>
                 Lihat foto dari warga (tercatat di log akses)
               </Button>
             ) : photo === "memuat" ? (

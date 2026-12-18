@@ -1,0 +1,277 @@
+// Repositori MySQL. Semua aturan akses (pengganti Security Rules) ditegakkan di sini dan di Route Handler:
+// pelaku diambil dari sesi, transisi status memakai pembangun domain yang sama dengan Mode Demo.
+
+import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { db, nextSeq, tx, currentSeq } from "./db";
+import { actionPhoto, buildFromAction, clampActionTime, type PackageAction, type RecipientRequest } from "../domain/actions";
+import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
+import { lookupKeyHash } from "../domain/hash";
+import { newId, normalizePackageCode } from "../domain/codes";
+import { kelurahanByName } from "../seed/kelurahan";
+import type {
+  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus, Role,
+} from "../domain/types";
+import type { Snapshot, NewDisputeRequest } from "../data/source";
+
+/* ---------------- Pemetaan baris <-> objek ---------------- */
+
+type Row = RowDataPacket & Record<string, unknown>;
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+const bool = (v: unknown) => Boolean(Number(v));
+const json = <T,>(v: unknown): T | null => (v ? (JSON.parse(String(v)) as T) : null);
+
+export function packageToRow(p: Package, seq: number) {
+  return {
+    id: p.id, period: p.period, item_type: p.item_type, batch_id: p.batch_id, kecamatan: p.kecamatan, kelurahan: p.kelurahan,
+    rt_rw: p.rt_rw, recipient_masked_name: p.recipient_masked_name, recipient_ref_hash: p.recipient_ref_hash, lookup_key_hash: p.lookup_key_hash,
+    priority_home_delivery: p.priority_home_delivery ? 1 : 0, priority_reason: p.priority_reason, home_lat: p.home.lat, home_lng: p.home.lng,
+    status: p.status, current_holder_uid: p.current_holder_uid, current_holder_name: p.current_holder_name, current_holder_role: p.current_holder_role,
+    stage_entered_at: p.stage_entered_at, created_at: p.created_at, last_updated_at: p.last_updated_at, reschedule_count: p.reschedule_count,
+    next_visit: p.next_visit ? JSON.stringify(p.next_visit) : null, needs_verification: p.needs_verification ? 1 : 0,
+    has_anomaly: p.has_anomaly ? 1 : 0, sanggah_aktif: p.sanggah_aktif ? 1 : 0,
+    delivery_proof: p.delivery_proof ? JSON.stringify(p.delivery_proof) : null, manual_entry: p.manual_entry ? 1 : 0, seq,
+  };
+}
+
+function rowToPackage(r: Row): Package {
+  return {
+    id: String(r.id), period: String(r.period), item_type: String(r.item_type), batch_id: String(r.batch_id),
+    kecamatan: String(r.kecamatan), kelurahan: String(r.kelurahan), rt_rw: String(r.rt_rw),
+    recipient_masked_name: String(r.recipient_masked_name), recipient_ref_hash: String(r.recipient_ref_hash), lookup_key_hash: String(r.lookup_key_hash),
+    priority_home_delivery: bool(r.priority_home_delivery), priority_reason: (r.priority_reason as Package["priority_reason"]) ?? null,
+    home: { lat: Number(r.home_lat), lng: Number(r.home_lng) },
+    status: r.status as Package["status"], current_holder_uid: (r.current_holder_uid as string) ?? null,
+    current_holder_name: (r.current_holder_name as string) ?? null, current_holder_role: (r.current_holder_role as Role) ?? null,
+    stage_entered_at: Number(r.stage_entered_at), created_at: Number(r.created_at), last_updated_at: Number(r.last_updated_at),
+    reschedule_count: Number(r.reschedule_count), next_visit: json(r.next_visit), needs_verification: bool(r.needs_verification),
+    has_anomaly: bool(r.has_anomaly), sanggah_aktif: bool(r.sanggah_aktif), delivery_proof: json(r.delivery_proof),
+    manual_entry: bool(r.manual_entry),
+  };
+}
+
+export function logToRow(l: HandoverLog, seq: number) {
+  return { ...l, seq };
+}
+
+function rowToLog(r: Row): HandoverLog {
+  return {
+    id: String(r.id), package_id: String(r.package_id), event: r.event as HandoverLog["event"],
+    from_stage: r.from_stage as HandoverLog["from_stage"], to_stage: r.to_stage as HandoverLog["to_stage"],
+    status_after: r.status_after as HandoverLog["status_after"], actor_uid: String(r.actor_uid), actor_name: String(r.actor_name),
+    actor_role: r.actor_role as Role, lat: num(r.lat), lng: num(r.lng), timestamp: Number(r.timestamp), note: (r.note as string) ?? null,
+  };
+}
+
+function anomalyToRow(a: AnomalyRecord, seq: number) {
+  return {
+    id: a.id, type: a.type, kelurahan: a.kelurahan, affected_package_ids: JSON.stringify(a.affected_package_ids), severity: a.severity,
+    status: a.status, ai_summary: a.ai_summary, ai_source: a.ai_source, created_at: a.created_at, updated_at: a.updated_at,
+    history: JSON.stringify(a.history), seq,
+  };
+}
+
+function rowToAnomaly(r: Row): AnomalyRecord {
+  return {
+    id: String(r.id), type: r.type as AnomalyRecord["type"], kelurahan: String(r.kelurahan),
+    affected_package_ids: json<string[]>(r.affected_package_ids) ?? [], severity: r.severity as AnomalyRecord["severity"],
+    status: r.status as AnomalyRecord["status"], ai_summary: (r.ai_summary as string) ?? null, ai_source: (r.ai_source as AnomalyRecord["ai_source"]) ?? null,
+    created_at: Number(r.created_at), updated_at: Number(r.updated_at), history: json(r.history) ?? [],
+  };
+}
+
+export function disputeToRow(d: Dispute, seq: number) {
+  return { ...d, has_photo: d.has_photo ? 1 : 0, seq };
+}
+
+function rowToDispute(r: Row): Dispute {
+  return {
+    id: String(r.id), package_id: String(r.package_id), kelurahan: String(r.kelurahan), category: r.category as Dispute["category"],
+    description: String(r.description), has_photo: bool(r.has_photo), status: r.status as Dispute["status"],
+    response_note: (r.response_note as string) ?? null, created_at: Number(r.created_at), updated_at: Number(r.updated_at),
+  };
+}
+
+function rowToAccess(r: Row): AccessLog {
+  return {
+    id: String(r.id), actor_uid: String(r.actor_uid), actor_name: String(r.actor_name), actor_role: r.actor_role as Role,
+    action: r.action as AccessAction, target: String(r.target), at: Number(r.at),
+  };
+}
+
+/* ---------------- Pengguna ---------------- */
+
+export async function findUserByUid(uid: string): Promise<AppUser | null> {
+  const [rows] = await db().query<Row[]>("SELECT uid, name, role, kelurahan FROM users WHERE uid = ?", [uid]);
+  const r = rows[0];
+  return r ? { uid: String(r.uid), name: String(r.name), role: r.role as Role, kelurahan: (r.kelurahan as string) ?? null } : null;
+}
+
+export async function findUserForLogin(email: string): Promise<(AppUser & { password_hash: string }) | null> {
+  const [rows] = await db().query<Row[]>("SELECT uid, name, role, kelurahan, password_hash FROM users WHERE email = ?", [email.trim().toLowerCase()]);
+  const r = rows[0];
+  return r ? { uid: String(r.uid), name: String(r.name), role: r.role as Role, kelurahan: (r.kelurahan as string) ?? null, password_hash: String(r.password_hash) } : null;
+}
+
+/* ---------------- Snapshot bertahap ---------------- */
+
+export async function snapshotSince(user: AppUser, since: number): Promise<{ version: number; full: boolean; data: Snapshot }> {
+  const version = await currentSeq();
+  const full = since <= 0;
+  const q = async (sql: string, params: unknown[]) => (await db().query<Row[]>(sql, params))[0];
+  const dinsos = user.role === "admin_dinsos";
+  const packages = (await q("SELECT * FROM packages WHERE seq > ?", [since])).map(rowToPackage);
+  const logs = (
+    dinsos
+      ? await q("SELECT * FROM handover_logs WHERE seq > ? ORDER BY `timestamp`", [since])
+      : await q("SELECT * FROM handover_logs WHERE seq > ? AND actor_uid = ? ORDER BY `timestamp`", [since, user.uid])
+  ).map(rowToLog);
+  const anomalyRecords = dinsos ? (await q("SELECT * FROM anomalies WHERE seq > ?", [since])).map(rowToAnomaly) : [];
+  const disputes = dinsos ? (await q("SELECT * FROM disputes WHERE seq > ? ORDER BY created_at DESC", [since])).map(rowToDispute) : [];
+  const accessLogs = dinsos ? (await q("SELECT * FROM access_logs WHERE seq > ? ORDER BY `at` DESC LIMIT 300", [since])).map(rowToAccess) : [];
+  return { version, full, data: { packages, logs, anomalyRecords, disputes, accessLogs } };
+}
+
+/* ---------------- Aksi petugas ---------------- */
+
+async function lockPackage(c: PoolConnection, id: string): Promise<Package | null> {
+  const [rows] = await c.query<Row[]>("SELECT * FROM packages WHERE id = ? FOR UPDATE", [id]);
+  return rows[0] ? rowToPackage(rows[0]) : null;
+}
+
+async function savePackage(c: PoolConnection, p: Package, seq: number) {
+  const { id, ...rest } = packageToRow(p, seq);
+  await c.query("UPDATE packages SET ? WHERE id = ?", [rest, id]);
+}
+
+export async function performAction(user: AppUser, a: PackageAction): Promise<{ ok: true; pkg: Package } | { ok: false; reason: string }> {
+  const action = { ...a, at: clampActionTime(a.at, Date.now()) } as PackageAction;
+  return tx(async (c) => {
+    const current = await lockPackage(c, action.package_id);
+    if (!current) return { ok: false as const, reason: `Kode paket ${action.package_id} tidak ditemukan.` };
+    const built = buildFromAction(current, user, action);
+    if (!built.ok) return built;
+    const seq = await nextSeq(c);
+    await savePackage(c, built.pkg, seq);
+    await c.query("INSERT INTO handover_logs SET ?", [logToRow(built.log, seq)]);
+    const photo = actionPhoto(action);
+    if (photo) {
+      await c.query("REPLACE INTO photos SET ?", [{ id: `proof:${action.package_id}`, data_url: photo, uploader_uid: user.uid, created_at: action.at }]);
+    }
+    return { ok: true as const, pkg: built.pkg };
+  });
+}
+
+export async function getProofPhoto(packageId: string): Promise<string | null> {
+  const [rows] = await db().query<Row[]>("SELECT data_url FROM photos WHERE id = ?", [`proof:${packageId}`]);
+  return rows[0] ? String(rows[0].data_url) : null;
+}
+
+/** Simpan hasil pemeriksaan foto. Hanya agen pemegang paket, setelah paket diterima warga. */
+export async function savePhotoCheck(user: AppUser, packageId: string, check: { status: "VALID" | "MERAGUKAN"; note: string | null; source: "gemini" | "aturan" }) {
+  await tx(async (c) => {
+    const p = await lockPackage(c, packageId);
+    if (!p || p.status !== "DITERIMA_WARGA" || p.current_holder_uid !== user.uid) return;
+    const seq = await nextSeq(c);
+    await savePackage(c, applyPhotoCheck(p, check.status, check.note, check.source), seq);
+  });
+}
+
+/* ---------------- Admin Dinsos ---------------- */
+
+export async function createRecipient(user: AppUser, req: RecipientRequest) {
+  const kel = kelurahanByName(req.kelurahan);
+  if (!kel) return { ok: false as const, reason: "Kelurahan tidak dikenal." };
+  const kode4 = Math.floor(Math.random() * 10_000).toString().padStart(4, "0");
+  const [ids] = await db().query<Row[]>("SELECT id FROM packages");
+  const built = await buildRecipient({ ...req, kelurahan: kel, kode4 }, user, Date.now(), lookupSalt(), new Set(ids.map((r) => String(r.id))));
+  await tx(async (c) => {
+    const seq = await nextSeq(c);
+    await c.query("INSERT INTO packages SET ?", [packageToRow(built.pkg, seq)]);
+    await c.query("INSERT INTO handover_logs SET ?", [logToRow(built.log, seq)]);
+  });
+  return { ok: true as const, pkg: built.pkg, kode4 };
+}
+
+export async function saveAnomaly(rec: AnomalyRecord) {
+  await tx(async (c) => {
+    const seq = await nextSeq(c);
+    const row = anomalyToRow(rec, seq);
+    await c.query("INSERT INTO anomalies SET ? ON DUPLICATE KEY UPDATE ?", [row, row]);
+  });
+}
+
+export async function updateDispute(id: string, patch: { status?: Dispute["status"]; response_note?: string | null }) {
+  await tx(async (c) => {
+    const [rows] = await c.query<Row[]>("SELECT * FROM disputes WHERE id = ? FOR UPDATE", [id]);
+    if (!rows[0]) return;
+    const d = rowToDispute(rows[0]);
+    const seq = await nextSeq(c);
+    const next: Dispute = { ...d, ...(patch.status ? { status: patch.status } : {}), ...(patch.response_note !== undefined ? { response_note: patch.response_note } : {}), updated_at: Date.now() };
+    await c.query("UPDATE disputes SET status = ?, response_note = ?, updated_at = ?, seq = ? WHERE id = ?", [next.status, next.response_note, next.updated_at, seq, id]);
+    if (next.status === "SELESAI") {
+      const [open] = await c.query<Row[]>("SELECT COUNT(*) AS n FROM disputes WHERE package_id = ? AND id <> ? AND status <> 'SELESAI'", [d.package_id, id]);
+      if (Number(open[0].n) === 0) await c.query("UPDATE packages SET sanggah_aktif = 0, seq = ? WHERE id = ?", [seq, d.package_id]);
+    } else {
+      await c.query("UPDATE packages SET sanggah_aktif = 1, seq = ? WHERE id = ?", [seq, d.package_id]);
+    }
+  });
+}
+
+export async function logAccess(user: AppUser, action: AccessAction, target: string) {
+  await tx(async (c) => {
+    const seq = await nextSeq(c);
+    const entry: AccessLog = { id: newId("akses"), actor_uid: user.uid, actor_name: user.name, actor_role: user.role, action, target: target.slice(0, 64), at: Date.now() };
+    await c.query("INSERT INTO access_logs SET ?", [{ ...entry, seq }]);
+  });
+}
+
+export async function getPhoto(kind: "proof" | "dispute", id: string): Promise<string | null> {
+  const [rows] = await db().query<Row[]>("SELECT data_url FROM photos WHERE id = ?", [`${kind}:${id}`]);
+  return rows[0] ? String(rows[0].data_url) : null;
+}
+
+/* ---------------- Publik (warga) ---------------- */
+
+export function lookupSalt(): string {
+  const s = process.env.LOOKUP_SALT ?? "";
+  if (s.length < 16) throw new Error("LOOKUP_SALT minimal 16 karakter.");
+  return s;
+}
+
+async function project(pkgs: Package[]): Promise<PublicStatus[]> {
+  if (!pkgs.length) return [];
+  const [rows] = await db().query<Row[]>("SELECT * FROM handover_logs WHERE package_id IN (?) ORDER BY `timestamp`", [pkgs.map((p) => p.id)]);
+  const logs = rows.map(rowToLog);
+  return pkgs.map((p) => toPublicStatus(p, logs));
+}
+
+export async function publicByCode(code: string): Promise<PublicStatus[]> {
+  const c = normalizePackageCode(code);
+  if (!c) return [];
+  const [rows] = await db().query<Row[]>("SELECT * FROM packages WHERE id = ?", [c]);
+  return project(rows.map(rowToPackage));
+}
+
+export async function publicByDigits(last4: string, kelurahan: string): Promise<PublicStatus[]> {
+  const hash = await lookupKeyHash(last4, kelurahan, lookupSalt());
+  const [rows] = await db().query<Row[]>("SELECT * FROM packages WHERE lookup_key_hash = ? LIMIT 3", [hash]);
+  return project(rows.map(rowToPackage));
+}
+
+export async function createDisputePublic(req: NewDisputeRequest): Promise<{ ok: true; ticket: string } | { ok: false; reason: string; status: number }> {
+  const code = normalizePackageCode(req.package_id);
+  if (!code) return { ok: false, reason: "Kode paket tidak valid.", status: 400 };
+  return tx(async (c) => {
+    const p = await lockPackage(c, code);
+    if (!p) return { ok: false as const, reason: "Kode paket tidak ditemukan. Periksa kembali kode pada stiker atau kartu paket.", status: 404 };
+    const [ids] = await c.query<Row[]>("SELECT id FROM disputes");
+    const d = buildDispute({ package_id: code, category: req.category, description: req.description, has_photo: Boolean(req.photo_data_url) }, p, Date.now(), new Set(ids.map((r) => String(r.id))));
+    const seq = await nextSeq(c);
+    await c.query("INSERT INTO disputes SET ?", [disputeToRow(d, seq)]);
+    await c.query("UPDATE packages SET sanggah_aktif = 1, seq = ? WHERE id = ?", [seq, code]);
+    if (req.photo_data_url) await c.query("INSERT INTO photos SET ?", [{ id: `dispute:${d.id}`, data_url: req.photo_data_url, uploader_uid: null, created_at: d.created_at }]);
+    return { ok: true as const, ticket: d.id };
+  });
+}
+
+export type { ResultSetHeader };

@@ -157,7 +157,7 @@ export function DinsosShell({ children }: { children: ReactNode }) {
         </header>
         <main id="konten" className="flex-1 px-4 py-6 lg:px-8">
           {load === "error" ? (
-            <ErrorState title="Data penyaluran gagal dimuat">{loadError} Periksa koneksi atau aturan akses Firestore, lalu muat ulang.</ErrorState>
+            <ErrorState title="Data penyaluran gagal dimuat">{loadError} Periksa koneksi ke server MySQL, lalu muat ulang.</ErrorState>
           ) : load !== "ready" ? (
             <LoadingState what="data penyaluran" />
           ) : (

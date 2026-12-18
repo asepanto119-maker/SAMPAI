@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useAppData } from "@/lib/app-context";
-import { KELURAHAN, kelurahanByName } from "@/lib/seed/kelurahan";
+import { KELURAHAN } from "@/lib/seed/kelurahan";
 import { STATUS_LABEL } from "@/lib/domain/status";
 import { formatAngka } from "@/lib/domain/format";
 import type { Package, PriorityReason } from "@/lib/domain/types";
@@ -46,19 +46,17 @@ export default function PenerimaPage() {
     if (Object.keys(err).length) return;
     setBusy(true);
     setFailure(null);
-    const kode4 = Math.floor(Math.random() * 10_000).toString().padStart(4, "0");
     const r = await addRecipient({
       nama: form.nama,
       rt: form.rt,
       rw: form.rw,
-      kelurahan: kelurahanByName(form.kelurahan)!,
+      kelurahan: form.kelurahan,
       item_type: form.item,
       priority: form.kategori === "REGULER" ? null : (form.kategori as PriorityReason),
-      kode4,
     });
     setBusy(false);
     if (r.ok && r.pkg) {
-      setCreated({ pkg: r.pkg, kode4 });
+      setCreated({ pkg: r.pkg, kode4: r.kode4 });
       setForm((f) => ({ ...f, nama: "", rt: "", rw: "" }));
     } else if (!r.ok) setFailure(r.reason);
   };

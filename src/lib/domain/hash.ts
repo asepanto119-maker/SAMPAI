@@ -11,5 +11,5 @@ export function lookupKeyHash(last4: string, kelurahan: string, salt: string): P
   return sha256Hex(`${last4.trim()}|${kelurahan.trim().toLowerCase()}|${salt}`);
 }
 
-/** Salt Mode Demo. Mode Firebase memakai LOOKUP_SALT di server. */
+/** Salt Mode Demo. Mode MySQL memakai LOOKUP_SALT di server. */
 export const DEMO_SALT = "sampai-demo-salt-2026";

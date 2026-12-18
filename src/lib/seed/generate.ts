@@ -1,5 +1,5 @@
 // Generator data simulasi deterministik (Kota Makassar, Triwulan IV 2026).
-// Mode Demo lokal: 2.000 paket. Firestore: ±300 paket (hemat kuota tulis paket Spark).
+// Dipakai Mode Demo lokal (IndexedDB) dan skrip db:setup (MySQL), sama-sama 2.000 paket.
 // Angka dashboard tidak ditulis mati; semuanya dihitung dari data yang dihasilkan di sini.
 
 import { makePackageCode, makeTicketCode, type Rand } from "../domain/codes";

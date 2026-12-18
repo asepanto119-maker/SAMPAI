@@ -1,11 +1,12 @@
-// Kontrak sumber data. Dua implementasi: Mode Demo lokal dan Firebase (Auth + Firestore).
+// Kontrak sumber data. Dua implementasi: Mode Demo lokal (IndexedDB) dan Server MySQL (Route Handler).
 
-import type { Built } from "../domain/mutations";
+import type { PackageAction, RecipientRequest } from "../domain/actions";
+import type { PhotoStats } from "../offline/queue";
 import type {
-  AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus,
+  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus,
 } from "../domain/types";
 
-export type DataMode = "demo" | "firebase";
+export type DataMode = "demo" | "server";
 
 export interface Snapshot {
   packages: Package[];
@@ -26,24 +27,27 @@ export interface NewDisputeRequest {
   photo_data_url: string | null;
 }
 
+export type ActionResult = { ok: true; pkg: Package } | { ok: false; reason: string; retryable?: boolean };
+
 export interface DataSource {
   readonly mode: DataMode;
-  /** Mulai memuat/berlangganan data sesuai peran pengguna (null = warga/publik) */
+  /** Mulai memuat data sesuai pengguna (null = warga/publik) */
   start(user: AppUser | null): Promise<void>;
   stop(): void;
   subscribe(fn: (s: Snapshot) => void): () => void;
   getSnapshot(): Snapshot;
 
-  /** Ubah satu paket secara atomik: baca versi terbaru, jalankan pembangun, simpan paket + log */
-  commitPackage(pkgId: string, build: (pkg: Package) => Built | Promise<Built>, photo?: { data_url: string } | null): Promise<{ ok: true; pkg: Package } | { ok: false; reason: string }>;
-  /** Simpan perubahan paket tanpa log (mis. hasil pemeriksaan foto) */
-  patchPackage(pkgId: string, patch: (pkg: Package) => Package): Promise<void>;
-  createPackage(pkg: Package, log: HandoverLog): Promise<void>;
+  /** Serah terima, bukti terima, atau jadwal ulang. Di server, pelaku diambil dari sesi login. */
+  perform(action: PackageAction, user: AppUser): Promise<ActionResult>;
+  /** Pemeriksaan foto bukti (Gemini/aturan) setelah bukti terima tersimpan */
+  checkPhoto(packageId: string, stats: PhotoStats): Promise<void>;
+  addRecipient(req: RecipientRequest, user: AppUser): Promise<{ ok: true; pkg: Package; kode4: string } | { ok: false; reason: string }>;
 
   saveAnomalyRecord(rec: AnomalyRecord): Promise<void>;
   updateDispute(id: string, patch: Partial<Pick<Dispute, "status" | "response_note">>): Promise<void>;
-  logAccess(entry: Omit<AccessLog, "id">): Promise<void>;
-  getPhoto(kind: "proof" | "dispute", id: string): Promise<string | null>;
+  logAccess(user: AppUser, action: AccessAction, target: string): Promise<void>;
+  /** Foto bukti/sanggah. Di server, pembukaan foto langsung tercatat di log akses. */
+  getPhoto(kind: "proof" | "dispute", id: string, user: AppUser): Promise<string | null>;
 
   /** Akses publik warga */
   publicLookup(q: PublicQuery): Promise<PublicStatus[]>;

@@ -13,15 +13,14 @@
     "check:kata": "node scripts/check-kata.mjs",
     "check": "npm run lint && npm run typecheck && npm run test && npm run check:kata",
     "icons": "node scripts/make-icons.mjs",
-    "seed:firestore": "tsx scripts/seed-firestore.ts",
-    "gen:icons": "node scripts/gen-icons.mjs"
+    "gen:icons": "node scripts/gen-icons.mjs",
+    "db:setup": "tsx scripts/db-setup.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
-    "firebase": "^13.5.1",
-    "firebase-admin": "^14.7.0",
     "idb": "^8.0.4",
     "leaflet": "^1.9.4",
+    "mysql2": "^3.27.0",
     "next": "15.5.31",
     "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",

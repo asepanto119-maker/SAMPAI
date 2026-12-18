@@ -5,6 +5,17 @@ Status: **disetujui dengan penyesuaian (18 Des 2026). Tahap 0 sampai 9 selesai d
 
 ---
 
+## Perubahan 18 Des 2026: Firebase diganti MySQL
+
+Atas permintaan tim, Firebase dihapus seluruhnya dan diganti **MySQL** (lokal: Laragon MySQL 8). Konsekuensinya:
+- Login: akun di tabel `users`, kata sandi hash scrypt, token HMAC per tab (pengganti Firebase Auth).
+- Aturan akses: ditegakkan Route Handler + state machine domain di server (pengganti Security Rules). Trigger MySQL menolak UPDATE/DELETE pada `handover_logs` dan `access_logs`.
+- Real-time: sinkronisasi bertahap tiap 3 detik berdasarkan kolom `seq` (pengganti `onSnapshot`).
+- Seed MySQL memakai 2.000 paket (tidak ada lagi kuota tulis harian), sama dengan Mode Demo.
+- Deploy ke Vercel butuh MySQL yang bisa diakses dari internet.
+
+Bagian di bawah ini adalah keputusan awal; poin tentang Firebase/Spark tidak berlaku lagi.
+
 ## Keputusan final
 
 | # | Keputusan |
