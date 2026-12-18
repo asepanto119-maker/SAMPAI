@@ -1,0 +1,212 @@
+// Model data SAMPAI. Bentuk yang sama dipakai Mode Demo lokal dan Firestore.
+// Semua waktu disimpan sebagai epoch milidetik (UTC) dan ditampilkan dalam WITA.
+
+export type PackageStatus =
+  | "TERVALIDASI"
+  | "KELUAR_GUDANG"
+  | "DI_KELURAHAN"
+  | "DALAM_PENGANTARAN"
+  | "DIJADWALKAN_ULANG"
+  | "DITERIMA_WARGA";
+
+export type Role = "petugas_gudang" | "petugas_kelurahan" | "agen_perlinsos" | "admin_dinsos";
+
+export type Stage = "VALIDASI" | "GUDANG" | "KELURAHAN" | "AGEN" | "WARGA";
+
+export type PriorityReason = "LANSIA" | "DISABILITAS";
+
+export type VisitSession = "PAGI" | "SIANG" | "SORE";
+
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface Kelurahan {
+  id: string;
+  name: string;
+  kecamatan: string;
+  /** Titik kantor kelurahan (simulasi) */
+  office: GeoPoint;
+  /** Posko resmi penyaluran: titik yang dikecualikan dari aturan klaster GPS */
+  posko: GeoPoint[];
+}
+
+export type AiCheckStatus = "MENUNGGU" | "VALID" | "MERAGUKAN" | "TIDAK_DICEK";
+
+export interface DeliveryProof {
+  lat: number;
+  lng: number;
+  accuracy_m: number | null;
+  /** Hasil simulasi verifikasi wajah. Gambar wajah tidak pernah disimpan. */
+  face_verified: boolean;
+  face_score: number;
+  timestamp: number;
+  has_photo: boolean;
+  /** Data simulasi: jalur foto contoh lokal (mis. /sim/foto-gelap.jpg) */
+  photo_sample?: string | null;
+  ai_check_status: AiCheckStatus;
+  ai_note: string | null;
+  ai_source: "gemini" | "aturan" | null;
+}
+
+export interface NextVisit {
+  date: string; // YYYY-MM-DD (WITA)
+  session: VisitSession;
+  reason: string;
+}
+
+export interface Package {
+  id: string; // PKT-XXXX-XX, kode acak tanpa NIK
+  period: string;
+  item_type: string;
+  batch_id: string;
+  kecamatan: string;
+  kelurahan: string;
+  rt_rw: string;
+  recipient_masked_name: string;
+  /** Rujukan ke data sasaran (simulasi DTSEN), bukan NIK */
+  recipient_ref_hash: string;
+  /** Hash dari 4 digit + kelurahan + salt; dipakai untuk cek status warga */
+  lookup_key_hash: string;
+  priority_home_delivery: boolean;
+  priority_reason: PriorityReason | null;
+  /** Perkiraan titik rumah (simulasi) untuk rute petugas dan pengecekan jarak */
+  home: GeoPoint;
+  status: PackageStatus;
+  current_holder_uid: string | null;
+  current_holder_name: string | null;
+  current_holder_role: Role | null;
+  stage_entered_at: number;
+  created_at: number;
+  last_updated_at: number;
+  reschedule_count: number;
+  next_visit: NextVisit | null;
+  needs_verification: boolean;
+  has_anomaly: boolean;
+  sanggah_aktif: boolean;
+  delivery_proof: DeliveryProof | null;
+  /** true bila dibuat dari formulir data simulasi (layar input penerima) */
+  manual_entry?: boolean;
+}
+
+export type LogEvent = "DITERBITKAN" | "SERAH_TERIMA" | "DITERIMA" | "JADWAL_ULANG";
+
+export interface HandoverLog {
+  id: string;
+  package_id: string;
+  event: LogEvent;
+  from_stage: Stage;
+  to_stage: Stage;
+  status_after: PackageStatus;
+  actor_uid: string;
+  actor_name: string;
+  actor_role: Role;
+  lat: number | null;
+  lng: number | null;
+  timestamp: number;
+  note: string | null;
+}
+
+export type AnomalyType = "GPS_CLUSTER" | "PHOTO_INVALID" | "RAPID_COMPLETION" | "GPS_JAUH";
+export type AnomalyStatus = "OPEN" | "INVESTIGATING" | "ESCALATED" | "RESOLVED";
+export type Severity = "HIGH" | "MEDIUM";
+
+export interface AnomalyAction {
+  action: "VERIFIKASI_ULANG" | "ESKALASI" | "SELESAI" | "DIBUKA";
+  by_uid: string;
+  by_name: string;
+  at: number;
+  note: string | null;
+}
+
+/** Anomali hasil aturan deterministik (dihitung ulang dari data setiap saat) */
+export interface DetectedAnomaly {
+  id: string;
+  type: AnomalyType;
+  kelurahan: string;
+  affected_package_ids: string[];
+  severity: Severity;
+  rule_summary: string;
+  center: GeoPoint | null;
+  first_seen_at: number;
+  facts: Record<string, string | number>;
+}
+
+/** Catatan tindak lanjut yang disimpan (status + ringkasan AI) */
+export interface AnomalyRecord {
+  id: string;
+  type: AnomalyType;
+  kelurahan: string;
+  affected_package_ids: string[];
+  severity: Severity;
+  status: AnomalyStatus;
+  ai_summary: string | null;
+  ai_source: "gemini" | "aturan" | null;
+  created_at: number;
+  updated_at: number;
+  history: AnomalyAction[];
+}
+
+export type Anomaly = DetectedAnomaly & {
+  status: AnomalyStatus;
+  ai_summary: string | null;
+  ai_source: "gemini" | "aturan" | null;
+  history: AnomalyAction[];
+};
+
+export type DisputeCategory = "BELUM_DITERIMA" | "TIDAK_UTUH" | "LAINNYA";
+export type DisputeStatus = "BARU" | "DIPROSES" | "SELESAI";
+
+export interface Dispute {
+  id: string; // SGH-XXXXXX
+  package_id: string;
+  kelurahan: string;
+  category: DisputeCategory;
+  description: string;
+  has_photo: boolean;
+  status: DisputeStatus;
+  response_note: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export type AccessAction =
+  | "LIHAT_FOTO_BUKTI"
+  | "LIHAT_JEJAK_PAKET"
+  | "LIHAT_SANGGAH"
+  | "LIHAT_FOTO_SANGGAH"
+  | "UNDUH_LAPORAN_CSV"
+  | "CETAK_LAPORAN";
+
+export interface AccessLog {
+  id: string;
+  actor_uid: string;
+  actor_name: string;
+  actor_role: Role;
+  action: AccessAction;
+  target: string;
+  at: number;
+}
+
+export interface AppUser {
+  uid: string;
+  name: string;
+  role: Role;
+  kelurahan: string | null;
+}
+
+/** Proyeksi publik untuk warga: tanpa hash, tanpa koordinat, tanpa pemegang personal */
+export interface PublicStatus {
+  id: string;
+  kelurahan: string;
+  rt: string;
+  recipient_masked_name: string;
+  item_type: string;
+  period: string;
+  status: PackageStatus;
+  priority_home_delivery: boolean;
+  next_visit: NextVisit | null;
+  sanggah_aktif: boolean;
+  timeline: { event: LogEvent; to_stage: Stage; status_after: PackageStatus; timestamp: number }[];
+}

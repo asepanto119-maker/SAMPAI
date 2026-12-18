@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+/*
+ * Token dari DESIGN.md. Ukuran teks dalam rem agar Mode Tampilan Sederhana
+ * (html[data-sederhana]) memperbesar seluruh antarmuka secara konsisten.
+ */
+@theme {
+  --color-primary: #1e5bef;
+  --color-primary-strong: #1747c4;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #dce7ff;
+  --color-on-primary-soft: #0b1d51;
+  --color-navy: #0b1d51;
+  --color-on-navy: #ffffff;
+  --color-navy-muted: #1d2d61;
+  --color-on-navy-muted: #c9d4f5;
+  --color-background: #f4f7ff;
+  --color-on-background: #1b2440;
+  --color-surface: #ffffff;
+  --color-on-surface: #1b2440;
+  --color-muted: #4f5a78;
+  --color-border: #dce7ff;
+  --color-border-strong: #5b6683;
+  --color-success: #19875b;
+  --color-success-soft: #e6f7f0;
+  --color-on-success-soft: #005233;
+  --color-warning: #ffc233;
+  --color-on-warning: #261900;
+  --color-warning-soft: #ffefd6;
+  --color-on-warning-soft: #5c4200;
+  --color-danger: #d64037;
+  --color-danger-strong: #b7211e;
+  --color-on-danger-strong: #ffffff;
+  --color-danger-soft: #fdecea;
+  --color-on-danger-soft: #93000a;
+
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+
+  --text-display-lg: 2.25rem;
+  --text-display-lg--line-height: 2.75rem;
+  --text-display-lg--letter-spacing: -0.03125rem;
+  --text-display-lg--font-weight: 700;
+  --text-display-sm: 1.75rem;
+  --text-display-sm--line-height: 2.25rem;
+  --text-display-sm--letter-spacing: -0.015625rem;
+  --text-display-sm--font-weight: 700;
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 2rem;
+  --text-headline-lg--letter-spacing: -0.015625rem;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 1.25rem;
+  --text-headline-md--line-height: 1.75rem;
+  --text-headline-md--font-weight: 700;
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.5rem;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--font-weight: 600;
+  --text-mono-lg: 1.25rem;
+  --text-mono-lg--line-height: 1.75rem;
+  --text-mono-lg--font-weight: 700;
+  --text-mono-md: 0.875rem;
+  --text-mono-md--line-height: 1.25rem;
+  --text-mono-md--font-weight: 600;
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1rem;
+  --text-mono-sm--font-weight: 500;
+
+  /* 6px chip kecil · 8px tombol & input · 12px kartu · 16px sheet · 20px panel besar */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+
+  --ease-surface: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  /* Mode Tampilan Sederhana: seluruh skala rem membesar ±19% */
+  html[data-sederhana="1"] {
+    font-size: 118.75%;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-on-background);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+  a[href], button:not(:disabled), summary, select:not(:disabled), label[for],
+  [role="button"], [role="tab"], [role="switch"], input[type="checkbox"], input[type="radio"] {
+    cursor: pointer;
+  }
+  button:disabled, select:disabled, input:disabled, textarea:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .on-navy :focus-visible {
+    outline-color: #ffffff;
+  }
+  dialog::backdrop {
+    background: rgb(11 29 81 / 0.55);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    background: var(--color-navy);
+    color: #fff;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
