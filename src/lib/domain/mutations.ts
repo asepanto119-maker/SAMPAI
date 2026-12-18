@@ -206,7 +206,7 @@ export function buildDispute(input: DisputeInput, pkg: Package, at: number, exis
 }
 
 /** Proyeksi aman-privasi untuk warga */
-export function toPublicStatus(pkg: Package, logs: HandoverLog[]): PublicStatus {
+export function toPublicStatus(pkg: Package, logs: HandoverLog[], disputes: Dispute[] = []): PublicStatus {
   return {
     id: pkg.id,
     kelurahan: pkg.kelurahan,
@@ -218,6 +218,17 @@ export function toPublicStatus(pkg: Package, logs: HandoverLog[]): PublicStatus 
     priority_home_delivery: pkg.priority_home_delivery,
     next_visit: pkg.next_visit,
     sanggah_aktif: pkg.sanggah_aktif,
+    disputes: disputes
+      .filter((d) => d.package_id === pkg.id)
+      .sort((a, b) => b.created_at - a.created_at)
+      .map((d) => ({
+        id: d.id,
+        category: d.category,
+        status: d.status,
+        response_note: d.response_note,
+        created_at: d.created_at,
+        updated_at: d.updated_at,
+      })),
     timeline: logs
       .filter((l) => l.package_id === pkg.id)
       .sort((a, b) => a.timestamp - b.timestamp)

@@ -32,7 +32,7 @@ export default function JadwalUlangPage({ params }: { params: Promise<{ id: stri
   const [date, setDate] = useState<string | null>(null);
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ queued: boolean } | null>(null);
+  const [done, setDone] = useState<{ queued: boolean; attempt: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loc = useLocation(pkg?.home ?? null, mode === "server" && !status?.quick_login);
   const chosenDate = date ?? dates[0];
@@ -56,7 +56,11 @@ export default function JadwalUlangPage({ params }: { params: Promise<{ id: stri
         </div>
         <p className="mt-1 text-title-md">{pkg.recipient_masked_name}</p>
         <p className="text-body-md text-muted">
-          Jadwal ulang ke-{pkg.reschedule_count + 1} dari maksimal {MAX_RESCHEDULE}. Setelah itu paket diverifikasi kelurahan atau Dinsos.
+          {done
+            ? done.queued
+              ? `Jadwal ulang ke-${done.attempt} dari maksimal ${MAX_RESCHEDULE} masuk antrean perangkat.`
+              : `Jadwal ulang ke-${done.attempt} dari maksimal ${MAX_RESCHEDULE} tercatat.${done.attempt >= MAX_RESCHEDULE ? " Paket masuk daftar verifikasi kelurahan atau Dinsos." : ""}`
+            : `Jadwal ulang ke-${pkg.reschedule_count + 1} dari maksimal ${MAX_RESCHEDULE}. Setelah itu paket diverifikasi kelurahan atau Dinsos.`}
         </p>
       </section>
 
@@ -65,7 +69,9 @@ export default function JadwalUlangPage({ params }: { params: Promise<{ id: stri
           <div className={`flex gap-3 rounded-lg p-4 ${done.queued ? "bg-warning-soft text-on-warning-soft" : "bg-success-soft text-on-success-soft"}`}>
             <Icon name={done.queued ? "cloud_off" : "check_circle"} size={24} />
             <p className="text-body-lg">
-              {done.queued ? "Jadwal ulang disimpan di perangkat dan dikirim saat sinyal kembali." : `Kunjungan berikutnya: ${formatDateKey(chosenDate)}, sesi ${session.toLowerCase()}.`}
+              {done.queued
+                ? `Jadwal ulang ke-${done.attempt} disimpan di perangkat dan dikirim saat sinyal kembali.`
+                : `Jadwal ulang ke-${done.attempt} tersimpan. Kunjungan berikutnya: ${formatDateKey(chosenDate)}, sesi ${session.toLowerCase()}.`}
             </p>
           </div>
           <ButtonLink href="/petugas" size="lg" block icon="list_alt">
@@ -85,9 +91,10 @@ export default function JadwalUlangPage({ params }: { params: Promise<{ id: stri
             }
             setBusy(true);
             setError(null);
+            const attempt = pkg.reschedule_count + 1;
             const r = await reschedule(pkg.id, { reason, date: chosenDate, session, point: loc.point }, photo.dataUrl);
             setBusy(false);
-            if (r.ok) setDone({ queued: Boolean(r.queued) });
+            if (r.ok) setDone({ queued: Boolean(r.queued), attempt });
             else setError(r.reason);
           }}
         >

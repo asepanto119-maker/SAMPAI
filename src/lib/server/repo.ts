@@ -240,9 +240,14 @@ export function lookupSalt(): string {
 
 async function project(pkgs: Package[]): Promise<PublicStatus[]> {
   if (!pkgs.length) return [];
-  const [rows] = await db().query<Row[]>("SELECT * FROM handover_logs WHERE package_id IN (?) ORDER BY `timestamp`", [pkgs.map((p) => p.id)]);
-  const logs = rows.map(rowToLog);
-  return pkgs.map((p) => toPublicStatus(p, logs));
+  const ids = pkgs.map((p) => p.id);
+  const [[logRows], [disputeRows]] = await Promise.all([
+    db().query<Row[]>("SELECT * FROM handover_logs WHERE package_id IN (?) ORDER BY `timestamp`", [ids]),
+    db().query<Row[]>("SELECT * FROM disputes WHERE package_id IN (?) ORDER BY created_at DESC", [ids]),
+  ]);
+  const logs = logRows.map(rowToLog);
+  const disputes = disputeRows.map(rowToDispute);
+  return pkgs.map((p) => toPublicStatus(p, logs, disputes));
 }
 
 export async function publicByCode(code: string): Promise<PublicStatus[]> {

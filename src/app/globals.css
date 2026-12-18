@@ -90,6 +90,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 5rem;
+    scroll-padding-bottom: 6rem;
   }
   /* Mode Tampilan Sederhana: seluruh skala rem membesar ±19% */
   html[data-sederhana="1"] {

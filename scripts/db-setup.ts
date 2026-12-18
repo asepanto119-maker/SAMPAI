@@ -43,11 +43,10 @@ async function bulkInsert(c: Connection, table: string, rows: Record<string, unk
 async function main() {
   const u = new URL(url);
   const dbName = decodeURIComponent(u.pathname.replace(/^\//, "")) || "sampai";
+  const serverUrl = new URL(url);
+  serverUrl.pathname = "/";
   const c = await mysql.createConnection({
-    host: u.hostname,
-    port: Number(u.port || 3306),
-    user: decodeURIComponent(u.username),
-    password: decodeURIComponent(u.password),
+    uri: serverUrl.toString(),
     multipleStatements: true,
     charset: "utf8mb4",
   }).catch((e: Error) => fail(`Tidak bisa terhubung ke MySQL di ${u.hostname}:${u.port || 3306} (${e.message}). Pastikan MySQL berjalan (Laragon: Start All).`));
