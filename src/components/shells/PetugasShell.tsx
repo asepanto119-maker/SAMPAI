@@ -10,8 +10,9 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/States";
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
+const NAV: { href: string; label: string; icon: IconName; agenOnly?: boolean }[] = [
   { href: "/petugas", label: "Tugas", icon: "list_alt" },
+  { href: "/petugas/rute", label: "Rute", icon: "route", agenOnly: true },
   { href: "/petugas/scan", label: "Scan QR", icon: "qr_code_scanner" },
   { href: "/petugas/riwayat", label: "Riwayat", icon: "history" },
 ];
@@ -23,6 +24,7 @@ export function PetugasShell({ children }: { children: ReactNode }) {
   const isLogin = pathname === "/petugas/login";
   const staff = user && user.role !== "admin_dinsos";
   const pending = queue.filter((q) => q.actor_uid === user?.uid).length;
+  const nav = NAV.filter((n) => !n.agenOnly || user?.role === "agen_perlinsos");
 
   useEffect(() => {
     if (sessionReady && !staff && !isLogin) router.replace("/petugas/login");
@@ -69,8 +71,8 @@ export function PetugasShell({ children }: { children: ReactNode }) {
 
       {staff && (
         <nav aria-label="Navigasi petugas" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
-          <ul className="mx-auto grid max-w-xl grid-cols-3">
-            {NAV.map((n) => {
+          <ul className={`mx-auto grid max-w-xl ${nav.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
+            {nav.map((n) => {
               const active = n.href === "/petugas" ? pathname === "/petugas" : pathname.startsWith(n.href);
               return (
                 <li key={n.href}>

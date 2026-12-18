@@ -33,3 +33,33 @@ export async function googleLibrary(name: string): Promise<any> {
   const google = await loadGoogle();
   return google.maps.importLibrary(name);
 }
+
+/**
+ * Rute sepeda motor dari Routes API (TWO_WHEELER). Mengembalikan null bila tidak tersedia
+ * (tanpa kunci, kuota habis, wilayah tidak didukung): pemanggil lalu memakai garis lurus.
+ */
+export async function computeTwoWheelerRoute(points: { lat: number; lng: number }[]): Promise<{ path: { lat: number; lng: number }[]; meters: number; seconds: number } | null> {
+  if (!GOOGLE_KEY || points.length < 2 || points.length > 27) return null;
+  try {
+    const { Route } = await googleLibrary("routes");
+    const [origin, ...rest] = points;
+    const destination = rest[rest.length - 1];
+    const { routes } = await Route.computeRoutes({
+      origin,
+      destination,
+      intermediates: rest.slice(0, -1).map((location) => ({ location })),
+      travelMode: "TWO_WHEELER",
+      fields: ["path", "distanceMeters", "durationMillis"],
+    });
+    const r = routes?.[0];
+    if (!r?.path?.length) return null;
+    const num = (v: any) => (typeof v === "function" ? v() : v);
+    return {
+      path: r.path.map((p: any) => ({ lat: num(p.lat), lng: num(p.lng) })),
+      meters: r.distanceMeters ?? 0,
+      seconds: Math.round((r.durationMillis ?? 0) / 1000),
+    };
+  } catch {
+    return null;
+  }
+}
