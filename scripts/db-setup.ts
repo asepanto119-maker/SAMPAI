@@ -11,9 +11,9 @@ import mysql, { type Connection, type RowDataPacket } from "mysql2/promise";
 import { generateSeed } from "../src/lib/seed/generate";
 import { DEMO_USERS, demoEmail } from "../src/lib/seed/users";
 import { hashPassword } from "../src/lib/server/auth";
-import { disputeToRow, logToRow, packageToRow } from "../src/lib/server/repo";
+import { disputeToRow, locationToRow, logToRow, packageToRow } from "../src/lib/server/repo";
 
-const TABLES = ["photos", "access_logs", "disputes", "anomalies", "handover_logs", "packages", "users", "meta"];
+const TABLES = ["photos", "access_logs", "disputes", "anomalies", "handover_logs", "recipient_locations", "packages", "users", "meta"];
 
 function fail(msg: string): never {
   console.error(`\n${msg}\n`);
@@ -57,6 +57,13 @@ async function main() {
     for (const t of TABLES) await c.query(`DROP TABLE IF EXISTS \`${t}\``);
     console.log("Tabel lama dihapus.");
   }
+  if (!reset) {
+    const [old] = await c.query<RowDataPacket[]>("SHOW TABLES LIKE 'packages'");
+    if (old.length) {
+      const [cols] = await c.query<RowDataPacket[]>("SHOW COLUMNS FROM packages LIKE 'home_lat'");
+      if (cols.length) fail("Skema lama terdeteksi (lokasi rumah masih di tabel paket). Jalankan: npm run db:setup -- --reset");
+    }
+  }
   await c.query(readFileSync("sql/schema.sql", "utf8"));
   console.log(`Skema siap di database \`${dbName}\` (termasuk trigger append-only).`);
 
@@ -76,8 +83,9 @@ async function main() {
     await bulkInsert(c, "packages", data.packages.map((p) => packageToRow(p, 1)));
     await bulkInsert(c, "handover_logs", data.logs.map((l) => logToRow(l, 1)));
     await bulkInsert(c, "disputes", data.disputes.map((d) => disputeToRow(d, 1)));
+    await bulkInsert(c, "recipient_locations", data.locations.map((l) => locationToRow(l, 1)));
     await c.query("UPDATE meta SET v = 1 WHERE k = 'seq'");
-    console.log(`Data simulasi: ${data.packages.length} paket, ${data.logs.length} log serah terima, ${data.disputes.length} sanggah.`);
+    console.log(`Data simulasi: ${data.packages.length} paket, ${data.locations.length} lokasi rumah, ${data.logs.length} log serah terima, ${data.disputes.length} sanggah.`);
   }
   await c.end();
 }

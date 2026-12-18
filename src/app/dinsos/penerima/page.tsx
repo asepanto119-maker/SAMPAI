@@ -1,27 +1,41 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppData } from "@/lib/app-context";
-import { KELURAHAN } from "@/lib/seed/kelurahan";
+import { KELURAHAN, kelurahanByName } from "@/lib/seed/kelurahan";
+import { locationWarnings, navigationUrl, SUMBER_LABEL } from "@/lib/domain/location";
 import { STATUS_LABEL } from "@/lib/domain/status";
 import { formatAngka } from "@/lib/domain/format";
-import type { Package, PriorityReason } from "@/lib/domain/types";
+import type { Package, PriorityReason, RecipientLocation } from "@/lib/domain/types";
 import { PageHeader } from "@/components/dinsos/PageHeader";
 import { Badge, PackageCode, SimBadge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Field, Select, TextInput } from "@/components/ui/Field";
+import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
+import { LocationPicker, type PickedLocation } from "@/components/location/LocationPicker";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/States";
 
 const PAGE = 25;
 const ITEMS = ["Beras 10 kg + Sembako", "Beras 10 kg", "Beras 10 kg + Paket Gizi Lansia"];
+const RT_OPTIONS = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0"));
+const RW_OPTIONS = Array.from({ length: 10 }, (_, i) => String(i + 1).padStart(2, "0"));
 
 export default function PenerimaPage() {
-  const { snapshot, addRecipient } = useAppData();
-  const [form, setForm] = useState({ nama: "", kelurahan: "Mangasa", rt: "", rw: "", kategori: "REGULER", item: ITEMS[0] });
+  const { snapshot, addRecipient, locById, logAccess } = useAppData();
+  const [form, setForm] = useState({ nama: "", kelurahan: "Mangasa", rt: "", rw: "", kategori: "REGULER", item: ITEMS[0], patokan: "" });
+  const [lokasi, setLokasi] = useState<PickedLocation | null>(null);
+  const [pickerKey, setPickerKey] = useState(0);
+  const [viewLoc, setViewLoc] = useState<{ pkg: Package; loc: RecipientLocation } | null>(null);
+  const kelObj = kelurahanByName(form.kelurahan) ?? KELURAHAN[0];
+  const viewRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!viewLoc || !viewRef.current) return;
+    viewRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    viewRef.current.focus({ preventScroll: true });
+  }, [viewLoc]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ pkg: Package; kode4: string } | null>(null);
+  const [created, setCreated] = useState<{ pkg: Package; kode4: string; location: RecipientLocation } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [kel, setKel] = useState("");
@@ -40,10 +54,12 @@ export default function PenerimaPage() {
     e.preventDefault();
     const err: Record<string, string> = {};
     if (form.nama.trim().length < 2) err.nama = "Isi nama penerima (hanya dipakai untuk membuat nama tersamar).";
-    if (!/^\d{1,3}$/.test(form.rt)) err.rt = "RT berupa angka, misalnya 3.";
-    if (!/^\d{1,3}$/.test(form.rw)) err.rw = "RW berupa angka, misalnya 2.";
+    if (!/^\d{1,3}$/.test(form.rt)) err.rt = "Pilih RT.";
+    if (!/^\d{1,3}$/.test(form.rw)) err.rw = "Pilih RW.";
+    if (!lokasi) err.lokasi = "Lokasi rumah wajib dipilih. Geser peta atau pakai GPS, lalu tekan Simpan lokasi.";
+    else if (locationWarnings(lokasi, kelObj).length && lokasi.dikonfirmasi_untuk !== kelObj.name) err.lokasi = "Lokasi perlu dikonfirmasi untuk kelurahan yang dipilih (lihat ringkasan lokasi).";
     setErrors(err);
-    if (Object.keys(err).length) return;
+    if (Object.keys(err).length || !lokasi) return;
     setBusy(true);
     setFailure(null);
     const r = await addRecipient({
@@ -53,11 +69,22 @@ export default function PenerimaPage() {
       kelurahan: form.kelurahan,
       item_type: form.item,
       priority: form.kategori === "REGULER" ? null : (form.kategori as PriorityReason),
+      lokasi: {
+        lat: lokasi.lat,
+        lng: lokasi.lng,
+        alamat_teks: lokasi.alamat_teks,
+        patokan: form.patokan,
+        sumber_lokasi: lokasi.sumber_lokasi,
+        akurasi_meter: lokasi.akurasi_meter,
+        dikonfirmasi: lokasi.dikonfirmasi_untuk === kelObj.name,
+      },
     });
     setBusy(false);
     if (r.ok && r.pkg) {
-      setCreated({ pkg: r.pkg, kode4: r.kode4 });
-      setForm((f) => ({ ...f, nama: "", rt: "", rw: "" }));
+      setCreated({ pkg: r.pkg, kode4: r.kode4, location: r.location });
+      setForm((f) => ({ ...f, nama: "", rt: "", rw: "", patokan: "" }));
+      setLokasi(null);
+      setPickerKey((k) => k + 1);
     } else if (!r.ok) setFailure(r.reason);
   };
 
@@ -67,7 +94,7 @@ export default function PenerimaPage() {
         title="Penerima simulasi"
         desc={<span className="inline-flex flex-wrap items-center gap-2">Menambah penerima ke data simulasi DTSEN untuk demo. Bukan modul penetapan kelayakan. <SimBadge /></span>}
       />
-      <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[460px_1fr]">
         <section aria-labelledby="tambah" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
           <h2 id="tambah" className="text-headline-md">Tambah penerima</h2>
           <p className="flex items-start gap-2 rounded-md bg-primary-soft p-3 text-body-md text-on-primary-soft">
@@ -78,21 +105,6 @@ export default function PenerimaPage() {
             <Field label="Nama penerima" hint="Hanya huruf depannya yang disimpan." error={errors.nama}>
               {(p) => <TextInput {...p} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} autoComplete="off" placeholder="Nama penerima" />}
             </Field>
-            <Field label="Kelurahan">
-              {(p) => (
-                <Select {...p} value={form.kelurahan} onChange={(e) => setForm({ ...form, kelurahan: e.target.value })}>
-                  {KELURAHAN.map((k) => <option key={k.id} value={k.name}>Kel. {k.name} (Kec. {k.kecamatan})</option>)}
-                </Select>
-              )}
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="RT" error={errors.rt}>
-                {(p) => <TextInput {...p} inputMode="numeric" value={form.rt} onChange={(e) => setForm({ ...form, rt: e.target.value })} placeholder="03" />}
-              </Field>
-              <Field label="RW" error={errors.rw}>
-                {(p) => <TextInput {...p} inputMode="numeric" value={form.rw} onChange={(e) => setForm({ ...form, rw: e.target.value })} placeholder="02" />}
-              </Field>
-            </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-label-lg">Kategori layanan</legend>
               <div className="grid grid-cols-3 gap-2">
@@ -112,6 +124,35 @@ export default function PenerimaPage() {
                 </Select>
               )}
             </Field>
+            <LocationPicker key={pickerKey} kelurahan={kelObj} value={lokasi} onChange={setLokasi} patokan={form.patokan} error={errors.lokasi} />
+            <Field label="Patokan / catatan untuk petugas antar" hint="Contoh: Lorong 3, rumah pagar hijau sebelah masjid. Jangan menulis NIK atau nomor HP.">
+              {(p) => <TextArea {...p} rows={2} maxLength={200} value={form.patokan} onChange={(e) => setForm({ ...form, patokan: e.target.value })} />}
+            </Field>
+            <Field label="Kelurahan">
+              {(p) => (
+                <Select {...p} value={form.kelurahan} onChange={(e) => setForm({ ...form, kelurahan: e.target.value })}>
+                  {KELURAHAN.map((k) => <option key={k.id} value={k.name}>Kel. {k.name} (Kec. {k.kecamatan})</option>)}
+                </Select>
+              )}
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="RT" error={errors.rt}>
+                {(p) => (
+                  <Select {...p} value={form.rt} onChange={(e) => setForm({ ...form, rt: e.target.value })}>
+                    <option value="">Pilih RT</option>
+                    {RT_OPTIONS.map((v) => <option key={v} value={v}>RT {v}</option>)}
+                  </Select>
+                )}
+              </Field>
+              <Field label="RW" error={errors.rw}>
+                {(p) => (
+                  <Select {...p} value={form.rw} onChange={(e) => setForm({ ...form, rw: e.target.value })}>
+                    <option value="">Pilih RW</option>
+                    {RW_OPTIONS.map((v) => <option key={v} value={v}>RW {v}</option>)}
+                  </Select>
+                )}
+              </Field>
+            </div>
             <Button type="submit" size="lg" icon="qr_code_2" disabled={busy}>
               {busy ? "Menyimpan…" : "Simpan & buat kode paket"}
             </Button>
@@ -123,6 +164,9 @@ export default function PenerimaPage() {
                 <p className="text-label-lg">Penerima ditambahkan</p>
                 <p className="text-body-md">
                   Kode paket <span className="font-mono font-semibold">{created.pkg.id}</span> untuk {created.pkg.recipient_masked_name}, Kel. {created.pkg.kelurahan}.
+                </p>
+                <p className="text-body-md">
+                  Lokasi rumah: {created.location.alamat_teks} ({SUMBER_LABEL[created.location.sumber_lokasi].toLowerCase()}).
                 </p>
                 <p className="text-body-md">
                   Kode cek 4 digit simulasi: <span className="font-mono font-semibold">{created.kode4}</span>. Pada data simulasi, kode ini menggantikan 4 digit terakhir NIK untuk cek status di halaman warga. Kode tidak ditampilkan lagi.
@@ -147,6 +191,24 @@ export default function PenerimaPage() {
               )}
             </Field>
           </div>
+          {viewLoc && (
+            <section ref={viewRef} tabIndex={-1} aria-label={`Lokasi rumah ${viewLoc.pkg.recipient_masked_name}`} className="mt-3 scroll-mt-20 flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-title-md">Lokasi rumah {viewLoc.pkg.recipient_masked_name} · <PackageCode code={viewLoc.pkg.id} size="sm" /></h3>
+                <Button variant="ghost" icon="close" onClick={() => setViewLoc(null)}>Tutup</Button>
+              </div>
+              <dl className="grid gap-1 text-body-md">
+                <div><dt className="inline font-semibold">Alamat: </dt><dd className="inline">{viewLoc.loc.alamat_teks}</dd></div>
+                <div><dt className="inline font-semibold">Patokan: </dt><dd className="inline">{viewLoc.loc.patokan || "belum diisi"}</dd></div>
+                <div><dt className="inline font-semibold">RT/RW: </dt><dd className="inline">RT {viewLoc.loc.rt} / RW {viewLoc.loc.rw}</dd></div>
+                <div><dt className="inline font-semibold">Sumber: </dt><dd className="inline">{SUMBER_LABEL[viewLoc.loc.sumber_lokasi]}{viewLoc.loc.akurasi_meter !== null ? ` (±${viewLoc.loc.akurasi_meter} m)` : ""} · diperbarui oleh {viewLoc.loc.diperbarui_oleh}</dd></div>
+              </dl>
+              <p className="flex items-center gap-2 text-body-md text-muted"><Icon name="lock" size={16} /> Data pribadi. Pembukaan ini tercatat di log akses.</p>
+              <a href={navigationUrl(viewLoc.loc)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 self-start rounded-md border border-border-strong px-4 text-label-lg hover:bg-primary-soft">
+                <Icon name="directions" size={20} /> Buka di Google Maps (tab baru)
+              </a>
+            </section>
+          )}
           {shown.length === 0 ? (
             <div className="mt-3">
               <EmptyState title="Tidak ada penerima yang cocok" action={<Button variant="secondary" onClick={() => { setQ(""); setKel(""); }}>Hapus pencarian</Button>}>Periksa ejaan kode paket.</EmptyState>
@@ -154,7 +216,7 @@ export default function PenerimaPage() {
           ) : (
             <>
               <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
-                <table className="w-full min-w-[640px] text-left text-body-md">
+                <table className="w-full min-w-[760px] text-left text-body-md">
                   <thead className="border-b border-border bg-background text-label-sm text-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3">Kode paket</th>
@@ -162,6 +224,7 @@ export default function PenerimaPage() {
                       <th scope="col" className="px-4 py-3">Wilayah</th>
                       <th scope="col" className="px-4 py-3">Kategori</th>
                       <th scope="col" className="px-4 py-3">Status</th>
+                      <th scope="col" className="px-4 py-3">Lokasi rumah</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -174,6 +237,28 @@ export default function PenerimaPage() {
                         <td className="px-4 py-2">Kel. {p.kelurahan} · {p.rt_rw}</td>
                         <td className="px-4 py-2">{p.priority_reason === "LANSIA" ? "Lansia" : p.priority_reason === "DISABILITAS" ? "Disabilitas" : "Reguler"}</td>
                         <td className="px-4 py-2">{STATUS_LABEL[p.status]}</td>
+                        <td className="px-4 py-2">
+                          {(() => {
+                            const loc = locById.get(p.id);
+                            if (!loc) return <span className="text-muted">Belum ada</span>;
+                            return (
+                              <div className="flex flex-wrap items-center gap-2">
+                                {loc.lokasi_diverifikasi ? <Badge tone="success" icon="verified">Terverifikasi</Badge> : <Badge tone="neutral">Belum diverifikasi</Badge>}
+                                <Button
+                                  variant="ghost"
+                                  icon="location_on"
+                                  aria-label={`Lihat lokasi rumah ${p.recipient_masked_name}, paket ${p.id}`}
+                                  onClick={() => {
+                                    setViewLoc({ pkg: p, loc });
+                                    logAccess("LIHAT_LOKASI_PENERIMA", `Lokasi ${p.id}`);
+                                  }}
+                                >
+                                  Lihat
+                                </Button>
+                              </div>
+                            );
+                          })()}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

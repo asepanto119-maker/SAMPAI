@@ -14,6 +14,7 @@ const NAMES = [
   "stop_circle", "swap_horiz", "sync", "task_alt", "travel_explore", "upload",
   "visibility", "volume_up", "warehouse", "warning", "keyboard", "flag", "groups",
   "menu_open", "manage_search", "contrast", "list_alt", "hide_image",
+  "verified", "arrow_upward", "arrow_downward", "pin_drop", "edit_location", "remove", "near_me", "restart_alt",
 ];
 
 const dir = "node_modules/@material-symbols/svg-400/outlined";

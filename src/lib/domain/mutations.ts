@@ -5,10 +5,10 @@ import { canDeliver, canReschedule, planHandover } from "./status";
 import { makePackageCode, makeTicketCode, newId } from "./codes";
 import { lookupKeyHash, sha256Hex } from "./hash";
 import { maskName, padRt } from "./mask";
-import { offsetM } from "./geo";
+import { buildLocation, type LocationInput } from "./location";
 import type {
   AiCheckStatus, AppUser, Dispute, DisputeCategory, GeoPoint, HandoverLog, Kelurahan, Package,
-  PriorityReason, PublicStatus, VisitSession,
+  PriorityReason, PublicStatus, RecipientLocation, VisitSession,
 } from "./types";
 
 export type Built = { ok: true; pkg: Package; log: HandoverLog } | { ok: false; reason: string };
@@ -136,16 +136,16 @@ export interface RecipientInput {
   priority: PriorityReason | null;
   /** 4 digit simulasi untuk cek status warga (bukan NIK) */
   kode4: string;
+  /** Lokasi rumah yang sudah diperiksa (lihat sanitizeLocationInput) */
+  lokasi: LocationInput;
 }
 
 /** Penerima baru dari formulir data simulasi. Nama lengkap tidak disimpan. */
-export async function buildRecipient(input: RecipientInput, user: AppUser, at: number, salt: string, existing: Set<string>): Promise<{ pkg: Package; log: HandoverLog }> {
+export async function buildRecipient(input: RecipientInput, user: AppUser, at: number, salt: string, existing: Set<string>): Promise<{ pkg: Package; log: HandoverLog; location: RecipientLocation }> {
   let id = makePackageCode();
   while (existing.has(id)) id = makePackageCode();
   const rt = padRt(input.rt);
   const rw = padRt(input.rw);
-  const jitter = () => (Math.random() - 0.5) * 900;
-  const home = offsetM(input.kelurahan.office, jitter(), jitter());
   const pkg: Package = {
     id,
     period: "2026-Q4",
@@ -159,7 +159,6 @@ export async function buildRecipient(input: RecipientInput, user: AppUser, at: n
     lookup_key_hash: await lookupKeyHash(input.kode4, input.kelurahan.name, salt),
     priority_home_delivery: input.priority !== null,
     priority_reason: input.priority,
-    home: { lat: +home.lat.toFixed(6), lng: +home.lng.toFixed(6) },
     status: "TERVALIDASI",
     current_holder_uid: null,
     current_holder_name: null,
@@ -178,6 +177,7 @@ export async function buildRecipient(input: RecipientInput, user: AppUser, at: n
   return {
     pkg,
     log: log(pkg, user, { event: "DITERBITKAN", from_stage: "VALIDASI", to_stage: "GUDANG", status_after: "TERVALIDASI", note: "Ditambahkan dari formulir data simulasi" }, at, null),
+    location: buildLocation(id, input.kelurahan, rt, rw, input.lokasi, user.name, at),
   };
 }
 

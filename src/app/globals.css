@@ -167,3 +167,18 @@
     background: #fff;
   }
 }
+
+/* Peta pemilih lokasi & rute: kontrol zoom Leaflet minimal 48px, fokus keyboard terlihat */
+.sampai-map .leaflet-control-zoom a {
+  width: 48px;
+  height: 48px;
+  line-height: 46px;
+  font-size: 24px;
+}
+.sampai-map .leaflet-container:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+.sampai-map .leaflet-control-attribution {
+  font-size: 11px;
+}

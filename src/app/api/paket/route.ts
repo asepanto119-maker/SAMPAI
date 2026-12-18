@@ -1,4 +1,5 @@
 // Admin Dinsos menambah penerima ke data simulasi (tanpa NIK). Hash kunci cek status dibuat dengan salt server.
+// Lokasi rumah wajib dan diperiksa ulang di server (batas kota, jarak ke kelurahan, konfirmasi petugas).
 
 import { requireUser } from "@/lib/server/auth";
 import { createRecipient } from "@/lib/server/repo";
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   const r = await createRecipient(user, {
     nama: b.nama.slice(0, 80), rt: b.rt, rw: b.rw, kelurahan: String(b.kelurahan), item_type: String(b.item_type).slice(0, 80),
     priority: b.priority === "LANSIA" || b.priority === "DISABILITAS" ? b.priority : null,
+    lokasi: b.lokasi,
   });
   return r.ok ? Response.json(r) : Response.json({ error: r.reason }, { status: 400 });
 }

@@ -3,7 +3,7 @@
 import type { PackageAction, RecipientRequest } from "../domain/actions";
 import type { PhotoStats } from "../offline/queue";
 import type {
-  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus,
+  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus, RecipientLocation,
 } from "../domain/types";
 
 export type DataMode = "demo" | "server";
@@ -14,9 +14,11 @@ export interface Snapshot {
   anomalyRecords: AnomalyRecord[];
   disputes: Dispute[];
   accessLogs: AccessLog[];
+  /** Lokasi rumah: hanya yang boleh dibaca pengguna aktif (lihat canSeeLocation) */
+  locations: RecipientLocation[];
 }
 
-export const EMPTY_SNAPSHOT: Snapshot = { packages: [], logs: [], anomalyRecords: [], disputes: [], accessLogs: [] };
+export const EMPTY_SNAPSHOT: Snapshot = { packages: [], logs: [], anomalyRecords: [], disputes: [], accessLogs: [], locations: [] };
 
 export type PublicQuery = { code: string } | { last4: string; kelurahan: string };
 
@@ -41,7 +43,7 @@ export interface DataSource {
   perform(action: PackageAction, user: AppUser): Promise<ActionResult>;
   /** Pemeriksaan foto bukti (Gemini/aturan) setelah bukti terima tersimpan */
   checkPhoto(packageId: string, stats: PhotoStats): Promise<void>;
-  addRecipient(req: RecipientRequest, user: AppUser): Promise<{ ok: true; pkg: Package; kode4: string } | { ok: false; reason: string }>;
+  addRecipient(req: RecipientRequest, user: AppUser): Promise<{ ok: true; pkg: Package; kode4: string; location: RecipientLocation } | { ok: false; reason: string }>;
 
   saveAnomalyRecord(rec: AnomalyRecord): Promise<void>;
   updateDispute(id: string, patch: Partial<Pick<Dispute, "status" | "response_note">>): Promise<void>;

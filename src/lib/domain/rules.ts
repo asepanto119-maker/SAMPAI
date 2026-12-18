@@ -3,7 +3,7 @@
 
 import { centroid, distanceM } from "./geo";
 import { endOfWitaDay } from "./format";
-import type { DetectedAnomaly, Kelurahan, Package, PackageStatus } from "./types";
+import type { DetectedAnomaly, GeoPoint, Kelurahan, Package, PackageStatus } from "./types";
 
 export const DELAY_LIMIT_MS = 24 * 3_600_000;
 export const GPS_CLUSTER_MIN = 5;
@@ -51,7 +51,7 @@ function nearPosko(p: { lat: number; lng: number }, kel: Kelurahan | undefined):
  * - GPS_JAUH: titik bukti terima > 1 km dari perkiraan titik rumah
  * - RAPID_COMPLETION: satu petugas menyelesaikan >= 6 paket dalam 15 menit (di luar klaster GPS)
  */
-export function detectAnomalies(packages: Package[], kelurahans: Kelurahan[]): DetectedAnomaly[] {
+export function detectAnomalies(packages: Package[], kelurahans: Kelurahan[], homes: Map<string, GeoPoint> = new Map()): DetectedAnomaly[] {
   const kelByName = new Map(kelurahans.map((k) => [k.name, k]));
   const delivered = packages
     .filter((p) => p.status === "DITERIMA_WARGA" && p.delivery_proof)
@@ -114,8 +114,9 @@ export function detectAnomalies(packages: Package[], kelurahans: Kelurahan[]): D
         facts: { kode_paket: p.id, catatan_pemeriksaan: pr.ai_note ?? "-", kelurahan: p.kelurahan },
       });
     }
-    if (!inCluster.has(p.id)) {
-      const d = distanceM(pr, p.home);
+    const home = homes.get(p.id);
+    if (home && !inCluster.has(p.id)) {
+      const d = distanceM(pr, home);
       if (d > GPS_FAR_M) {
         result.push({
           id: `GPS_JAUH-${p.id}`,

@@ -71,8 +71,6 @@ export interface Package {
   lookup_key_hash: string;
   priority_home_delivery: boolean;
   priority_reason: PriorityReason | null;
-  /** Perkiraan titik rumah (simulasi) untuk rute petugas dan pengecekan jarak */
-  home: GeoPoint;
   status: PackageStatus;
   current_holder_uid: string | null;
   current_holder_name: string | null;
@@ -177,7 +175,8 @@ export type AccessAction =
   | "LIHAT_SANGGAH"
   | "LIHAT_FOTO_SANGGAH"
   | "UNDUH_LAPORAN_CSV"
-  | "CETAK_LAPORAN";
+  | "CETAK_LAPORAN"
+  | "LIHAT_LOKASI_PENERIMA";
 
 export interface AccessLog {
   id: string;
@@ -187,6 +186,34 @@ export interface AccessLog {
   action: AccessAction;
   target: string;
   at: number;
+}
+
+export type SumberLokasi = "gps" | "pencarian" | "geser_peta";
+
+/**
+ * Lokasi rumah penerima. Termasuk data pribadi: hanya dikirim ke agen yang sedang memegang paketnya
+ * dan Admin Dinsos, dan setiap pembukaannya dicatat di log akses. Tidak pernah tampil di halaman warga.
+ */
+export interface RecipientLocation {
+  package_id: string;
+  kelurahan: string;
+  /** Presisi 6 desimal (±0,1 m) */
+  lat: number;
+  lng: number;
+  /** Hasil reverse geocoding atau ketikan petugas; bisa diedit */
+  alamat_teks: string;
+  /** Patokan untuk petugas antar, mis. "Lorong 3, rumah pagar hijau sebelah masjid" */
+  patokan: string;
+  rt: string;
+  rw: string;
+  sumber_lokasi: SumberLokasi;
+  akurasi_meter: number | null;
+  /** true setelah bukti terima dicatat dalam radius 50 m dari titik ini */
+  lokasi_diverifikasi: boolean;
+  diperbarui_oleh: string;
+  diperbarui_pada: number;
+  /** Data simulasi (seed), bukan alamat sungguhan */
+  simulasi: boolean;
 }
 
 export interface AppUser {

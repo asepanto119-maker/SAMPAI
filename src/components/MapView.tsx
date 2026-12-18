@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { GeoPoint } from "@/lib/domain/types";
+import { GOOGLE_KEY, loadGoogle } from "@/lib/google-maps";
 
 export interface MapPoint extends GeoPoint {
   id: string;
@@ -22,7 +23,6 @@ const COLORS = {
   anomaly: { fill: "#D64037", stroke: "#93000A" },
 };
 
-const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
 /**
  * Peta sebaran titik serah terima. Google Maps dipakai bila kunci tersedia;
@@ -110,24 +110,6 @@ function LeafletMap({ points, clusters, center, zoom = 12, onClusterClick, label
       {failed && <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-body-md text-muted">Peta tidak bisa dimuat. Data yang sama tersedia pada tabel di bawah.</p>}
     </div>
   );
-}
-
-let googleLoading: Promise<any> | null = null;
-function loadGoogle(): Promise<any> {
-  if ((window as any).google?.maps) return Promise.resolve((window as any).google);
-  if (!googleLoading) {
-    googleLoading = new Promise((resolve, reject) => {
-      const cb = "__sampaiMapsReady";
-      (window as any)[cb] = () => resolve((window as any).google);
-      const s = document.createElement("script");
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_KEY)}&loading=async&callback=${cb}&language=id&region=ID`;
-      s.async = true;
-      s.defer = true;
-      s.onerror = () => reject(new Error("Google Maps gagal dimuat"));
-      document.head.appendChild(s);
-    });
-  }
-  return googleLoading;
 }
 
 function GoogleMap({ points, clusters, center, zoom = 12, onClusterClick, label, className = "" }: Parameters<typeof MapView>[0]) {

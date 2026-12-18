@@ -12,21 +12,23 @@ import { Badge, PackageCode, PriorityBadge, StatusBadge } from "@/components/ui/
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { LocationRow } from "@/components/LocationRow";
 import { PhotoCapture, type CapturedPhoto } from "@/components/PhotoCapture";
+import { HomeHint } from "@/components/HomeHint";
 
 type Face = { state: "belum" } | { state: "memeriksa" } | { state: "cocok"; score: number } | { state: "tidak"; score: number };
 
 export default function BuktiTerimaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const app = useAppData();
-  const { user, pkgById, load, deliver, mode, status } = app;
+  const { user, pkgById, locById, load, deliver, mode, status } = app;
   const pkg = pkgById.get(decodeURIComponent(id));
+  const home = pkg ? locById.get(pkg.id) : undefined;
   const [face, setFace] = useState<Face>({ state: "belum" });
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ queued: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loc = useLocation(pkg?.home ?? null, mode === "server" && !status?.quick_login);
+  const loc = useLocation(home ?? null, mode === "server" && !status?.quick_login);
 
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 15_000);
@@ -87,6 +89,7 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
         <p className="text-body-md text-muted">
           Kel. {pkg.kelurahan} · {pkg.item_type}
         </p>
+        {home && <HomeHint home={home} />}
         <p className="mt-2 flex items-center gap-2 text-body-md text-muted">
           <Icon name="lock" size={16} /> Nama disamarkan sesuai UU PDP. NIK tidak ditampilkan.
         </p>

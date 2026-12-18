@@ -7,7 +7,8 @@ import { DEMO_SALT, lookupKeyHash } from "../domain/hash";
 import { normalizePackageCode } from "../domain/codes";
 import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
 import { actionPhoto, buildFromAction, type PackageAction, type RecipientRequest } from "../domain/actions";
-import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package } from "../domain/types";
+import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, RecipientLocation } from "../domain/types";
+import { sanitizeLocationInput, verifyByProof } from "../domain/location";
 import { newId } from "../domain/codes";
 import { kelurahanByName } from "../seed/kelurahan";
 import type { PhotoStats } from "../offline/queue";
@@ -15,7 +16,8 @@ import { checkPhotoRemote, photoCheckByRules } from "./photo-check-client";
 import type { ActionResult, DataSource, NewDisputeRequest, PublicQuery, Snapshot } from "./source";
 
 const DB_NAME = "sampai-demo";
-const STORES = ["packages", "logs", "anomalies", "disputes", "access_logs", "photos", "meta"] as const;
+const STORES = ["packages", "logs", "anomalies", "disputes", "access_logs", "locations", "photos", "meta"] as const;
+const KEY_PATH: Partial<Record<(typeof STORES)[number], string>> = { meta: "key", locations: "package_id" };
 type StoreName = (typeof STORES)[number];
 
 type Msg =
@@ -27,7 +29,7 @@ export const DEMO_TOTAL = 2000;
 export class LocalDemoSource implements DataSource {
   readonly mode = "demo" as const;
   private db: IDBPDatabase | null = null;
-  private snap: Snapshot = { packages: [], logs: [], anomalyRecords: [], disputes: [], accessLogs: [] };
+  private snap: Snapshot = { packages: [], logs: [], anomalyRecords: [], disputes: [], accessLogs: [], locations: [] };
   private listeners = new Set<(s: Snapshot) => void>();
   private channel: BroadcastChannel | null = null;
   private started: Promise<void> | null = null;
@@ -45,10 +47,10 @@ export class LocalDemoSource implements DataSource {
 
   private async open() {
     if (this.db) return this.db;
-    this.db = await openDB(DB_NAME, 1, {
+    this.db = await openDB(DB_NAME, 2, {
       upgrade(db) {
         for (const s of STORES) {
-          if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: s === "meta" ? "key" : "id" });
+          if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: KEY_PATH[s] ?? "id" });
         }
       },
     });
@@ -76,6 +78,7 @@ export class LocalDemoSource implements DataSource {
     for (const p of data.packages) tx.objectStore("packages").put(p);
     for (const l of data.logs) tx.objectStore("logs").put(l);
     for (const d of data.disputes) tx.objectStore("disputes").put(d);
+    for (const l of data.locations) tx.objectStore("locations").put(l);
     tx.objectStore("meta").put({ key: "seed", version: SEED_VERSION, generated_at: now });
     await tx.done;
     this.generatedAt = now;
@@ -83,8 +86,8 @@ export class LocalDemoSource implements DataSource {
 
   private async readAll() {
     const db = await this.open();
-    const [packages, logs, anomalyRecords, disputes, accessLogs] = await Promise.all([
-      db.getAll("packages"), db.getAll("logs"), db.getAll("anomalies"), db.getAll("disputes"), db.getAll("access_logs"),
+    const [packages, logs, anomalyRecords, disputes, accessLogs, locations] = await Promise.all([
+      db.getAll("packages"), db.getAll("logs"), db.getAll("anomalies"), db.getAll("disputes"), db.getAll("access_logs"), db.getAll("locations"),
     ]);
     this.snap = {
       packages: packages as Package[],
@@ -92,6 +95,7 @@ export class LocalDemoSource implements DataSource {
       anomalyRecords: anomalyRecords as AnomalyRecord[],
       disputes: (disputes as Dispute[]).sort((a, b) => b.created_at - a.created_at),
       accessLogs: (accessLogs as AccessLog[]).sort((a, b) => b.at - a.at),
+      locations: locations as RecipientLocation[],
     };
     this.emit();
   }
@@ -138,6 +142,12 @@ export class LocalDemoSource implements DataSource {
       case "access_logs":
         this.snap = { ...s, accessLogs: [...(records as AccessLog[]), ...s.accessLogs] };
         break;
+      case "locations": {
+        const map = new Map(s.locations.map((l) => [l.package_id, l]));
+        for (const l of records as RecipientLocation[]) map.set(l.package_id, l);
+        this.snap = { ...s, locations: [...map.values()] };
+        break;
+      }
     }
   }
 
@@ -170,6 +180,11 @@ export class LocalDemoSource implements DataSource {
     if (photo) await db.put("photos", { id: `proof:${action.package_id}`, data_url: photo, created_at: Date.now() });
     await this.put("packages", [built.pkg]);
     await this.put("logs", [built.log]);
+    if (action.kind === "deliver" && built.pkg.delivery_proof) {
+      const loc = (await db.get("locations", action.package_id)) as RecipientLocation | undefined;
+      const verified = loc ? verifyByProof(loc, built.pkg.delivery_proof, action.at) : null;
+      if (verified) await this.put("locations", [verified]);
+    }
     this.emit();
     return { ok: true, pkg: built.pkg };
   }
@@ -187,12 +202,15 @@ export class LocalDemoSource implements DataSource {
   async addRecipient(req: RecipientRequest, user: AppUser) {
     const kel = kelurahanByName(req.kelurahan);
     if (!kel) return { ok: false as const, reason: "Kelurahan tidak dikenal." };
+    const lokasi = sanitizeLocationInput(req.lokasi, kel);
+    if (!lokasi.ok) return { ok: false as const, reason: lokasi.reason };
     const kode4 = Math.floor(Math.random() * 10_000).toString().padStart(4, "0");
-    const built = await buildRecipient({ ...req, kelurahan: kel, kode4 }, user, Date.now(), DEMO_SALT, new Set(this.snap.packages.map((p) => p.id)));
+    const built = await buildRecipient({ ...req, kelurahan: kel, kode4, lokasi: lokasi.value }, user, Date.now(), DEMO_SALT, new Set(this.snap.packages.map((p) => p.id)));
     await this.put("packages", [built.pkg]);
     await this.put("logs", [built.log]);
+    await this.put("locations", [built.location]);
     this.emit();
-    return { ok: true as const, pkg: built.pkg, kode4 };
+    return { ok: true as const, pkg: built.pkg, kode4, location: built.location };
   }
 
   async saveAnomalyRecord(rec: AnomalyRecord) {

@@ -8,8 +8,9 @@ import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from ".
 import { lookupKeyHash } from "../domain/hash";
 import { newId, normalizePackageCode } from "../domain/codes";
 import { kelurahanByName } from "../seed/kelurahan";
+import { canSeeLocation, sanitizeLocationInput, verifyByProof } from "../domain/location";
 import type {
-  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus, Role,
+  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus, RecipientLocation, Role,
 } from "../domain/types";
 import type { Snapshot, NewDisputeRequest } from "../data/source";
 
@@ -24,7 +25,7 @@ export function packageToRow(p: Package, seq: number) {
   return {
     id: p.id, period: p.period, item_type: p.item_type, batch_id: p.batch_id, kecamatan: p.kecamatan, kelurahan: p.kelurahan,
     rt_rw: p.rt_rw, recipient_masked_name: p.recipient_masked_name, recipient_ref_hash: p.recipient_ref_hash, lookup_key_hash: p.lookup_key_hash,
-    priority_home_delivery: p.priority_home_delivery ? 1 : 0, priority_reason: p.priority_reason, home_lat: p.home.lat, home_lng: p.home.lng,
+    priority_home_delivery: p.priority_home_delivery ? 1 : 0, priority_reason: p.priority_reason,
     status: p.status, current_holder_uid: p.current_holder_uid, current_holder_name: p.current_holder_name, current_holder_role: p.current_holder_role,
     stage_entered_at: p.stage_entered_at, created_at: p.created_at, last_updated_at: p.last_updated_at, reschedule_count: p.reschedule_count,
     next_visit: p.next_visit ? JSON.stringify(p.next_visit) : null, needs_verification: p.needs_verification ? 1 : 0,
@@ -39,7 +40,6 @@ function rowToPackage(r: Row): Package {
     kecamatan: String(r.kecamatan), kelurahan: String(r.kelurahan), rt_rw: String(r.rt_rw),
     recipient_masked_name: String(r.recipient_masked_name), recipient_ref_hash: String(r.recipient_ref_hash), lookup_key_hash: String(r.lookup_key_hash),
     priority_home_delivery: bool(r.priority_home_delivery), priority_reason: (r.priority_reason as Package["priority_reason"]) ?? null,
-    home: { lat: Number(r.home_lat), lng: Number(r.home_lng) },
     status: r.status as Package["status"], current_holder_uid: (r.current_holder_uid as string) ?? null,
     current_holder_name: (r.current_holder_name as string) ?? null, current_holder_role: (r.current_holder_role as Role) ?? null,
     stage_entered_at: Number(r.stage_entered_at), created_at: Number(r.created_at), last_updated_at: Number(r.last_updated_at),
@@ -91,6 +91,20 @@ function rowToDispute(r: Row): Dispute {
   };
 }
 
+export function locationToRow(l: RecipientLocation, seq: number) {
+  return { ...l, lokasi_diverifikasi: l.lokasi_diverifikasi ? 1 : 0, simulasi: l.simulasi ? 1 : 0, seq };
+}
+
+function rowToLocation(r: Row): RecipientLocation {
+  return {
+    package_id: String(r.package_id), kelurahan: String(r.kelurahan), lat: Number(r.lat), lng: Number(r.lng),
+    alamat_teks: String(r.alamat_teks), patokan: String(r.patokan), rt: String(r.rt), rw: String(r.rw),
+    sumber_lokasi: r.sumber_lokasi as RecipientLocation["sumber_lokasi"], akurasi_meter: num(r.akurasi_meter),
+    lokasi_diverifikasi: bool(r.lokasi_diverifikasi), diperbarui_oleh: String(r.diperbarui_oleh),
+    diperbarui_pada: Number(r.diperbarui_pada), simulasi: bool(r.simulasi),
+  };
+}
+
 function rowToAccess(r: Row): AccessLog {
   return {
     id: String(r.id), actor_uid: String(r.actor_uid), actor_name: String(r.actor_name), actor_role: r.actor_role as Role,
@@ -128,7 +142,31 @@ export async function snapshotSince(user: AppUser, since: number): Promise<{ ver
   const anomalyRecords = dinsos ? (await q("SELECT * FROM anomalies WHERE seq > ?", [since])).map(rowToAnomaly) : [];
   const disputes = dinsos ? (await q("SELECT * FROM disputes WHERE seq > ? ORDER BY created_at DESC", [since])).map(rowToDispute) : [];
   const accessLogs = dinsos ? (await q("SELECT * FROM access_logs WHERE seq > ? ORDER BY `at` DESC LIMIT 300", [since])).map(rowToAccess) : [];
-  return { version, full, data: { packages, logs, anomalyRecords, disputes, accessLogs } };
+  const locations = await locationsFor(user, since);
+  // Lokasi rumah adalah data pribadi: pengiriman awal ke perangkat dicatat di log akses.
+  if (full && locations.length) await logAccess(user, "LIHAT_LOKASI_PENERIMA", `Sinkron perangkat · ${locations.length} titik`);
+  return { version, full, data: { packages, logs, anomalyRecords, disputes, accessLogs, locations } };
+}
+
+/**
+ * Lokasi rumah yang boleh dibaca pengguna ini (pengganti Security Rules):
+ * Admin Dinsos semua; agen hanya paket yang sedang ia pegang. Petugas gudang & kelurahan tidak sama sekali.
+ */
+async function locationsFor(user: AppUser, since: number): Promise<RecipientLocation[]> {
+  if (user.role === "admin_dinsos") {
+    const [rows] = await db().query<Row[]>("SELECT * FROM recipient_locations WHERE seq > ?", [since]);
+    return rows.map(rowToLocation);
+  }
+  if (user.role !== "agen_perlinsos") return [];
+  // Ikut sertakan baris yang paketnya baru berpindah tangan (seq paket berubah) walau lokasinya tetap.
+  const [rows] = await db().query<Row[]>(
+    "SELECT l.*, p.status AS p_status, p.current_holder_uid AS p_holder, p.stage_entered_at AS p_stage FROM recipient_locations l JOIN packages p ON p.id = l.package_id WHERE p.current_holder_uid = ? AND (l.seq > ? OR p.seq > ?)",
+    [user.uid, since, since],
+  );
+  const now = Date.now();
+  return rows
+    .filter((r) => canSeeLocation(user, { status: r.p_status, current_holder_uid: r.p_holder, stage_entered_at: Number(r.p_stage) } as Package, now))
+    .map(rowToLocation);
 }
 
 /* ---------------- Aksi petugas ---------------- */
@@ -153,6 +191,11 @@ export async function performAction(user: AppUser, a: PackageAction): Promise<{ 
     const seq = await nextSeq(c);
     await savePackage(c, built.pkg, seq);
     await c.query("INSERT INTO handover_logs SET ?", [logToRow(built.log, seq)]);
+    if (action.kind === "deliver" && built.pkg.delivery_proof) {
+      const [locRows] = await c.query<Row[]>("SELECT * FROM recipient_locations WHERE package_id = ? FOR UPDATE", [action.package_id]);
+      const verified = locRows[0] ? verifyByProof(rowToLocation(locRows[0]), built.pkg.delivery_proof, action.at) : null;
+      if (verified) await c.query("UPDATE recipient_locations SET lokasi_diverifikasi = 1, diperbarui_pada = ?, seq = ? WHERE package_id = ?", [verified.diperbarui_pada, seq, action.package_id]);
+    }
     const photo = actionPhoto(action);
     if (photo) {
       await c.query("REPLACE INTO photos SET ?", [{ id: `proof:${action.package_id}`, data_url: photo, uploader_uid: user.uid, created_at: action.at }]);
@@ -181,15 +224,18 @@ export async function savePhotoCheck(user: AppUser, packageId: string, check: { 
 export async function createRecipient(user: AppUser, req: RecipientRequest) {
   const kel = kelurahanByName(req.kelurahan);
   if (!kel) return { ok: false as const, reason: "Kelurahan tidak dikenal." };
+  const lokasi = sanitizeLocationInput(req.lokasi, kel);
+  if (!lokasi.ok) return { ok: false as const, reason: lokasi.reason };
   const kode4 = Math.floor(Math.random() * 10_000).toString().padStart(4, "0");
   const [ids] = await db().query<Row[]>("SELECT id FROM packages");
-  const built = await buildRecipient({ ...req, kelurahan: kel, kode4 }, user, Date.now(), lookupSalt(), new Set(ids.map((r) => String(r.id))));
+  const built = await buildRecipient({ ...req, kelurahan: kel, kode4, lokasi: lokasi.value }, user, Date.now(), lookupSalt(), new Set(ids.map((r) => String(r.id))));
   await tx(async (c) => {
     const seq = await nextSeq(c);
     await c.query("INSERT INTO packages SET ?", [packageToRow(built.pkg, seq)]);
     await c.query("INSERT INTO handover_logs SET ?", [logToRow(built.log, seq)]);
+    await c.query("INSERT INTO recipient_locations SET ?", [locationToRow(built.location, seq)]);
   });
-  return { ok: true as const, pkg: built.pkg, kode4 };
+  return { ok: true as const, pkg: built.pkg, kode4, location: built.location };
 }
 
 export async function saveAnomaly(rec: AnomalyRecord) {

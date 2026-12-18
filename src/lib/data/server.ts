@@ -2,19 +2,20 @@
 // Pembaruan "real-time" memakai sinkronisasi bertahap tiap 3 detik selama tab terlihat.
 
 import type { PackageAction, RecipientRequest } from "../domain/actions";
-import type { AccessAction, AnomalyRecord, AppUser, Dispute, Package, PublicStatus } from "../domain/types";
+import type { AccessAction, AnomalyRecord, AppUser, Dispute, Package, PublicStatus, RecipientLocation } from "../domain/types";
 import type { PhotoStats } from "../offline/queue";
 import { api, ApiError } from "./api-client";
 import { EMPTY_SNAPSHOT, type ActionResult, type DataSource, type NewDisputeRequest, type PublicQuery, type Snapshot } from "./source";
 
 const POLL_MS = 3_000;
 
-function upsert<T extends { id: string }>(list: T[], items: T[]): T[] {
+function upsertBy<T>(key: (x: T) => string, list: T[], items: T[]): T[] {
   if (!items.length) return list;
-  const map = new Map(list.map((x) => [x.id, x]));
-  for (const it of items) map.set(it.id, it);
+  const map = new Map(list.map((x) => [key(x), x]));
+  for (const it of items) map.set(key(it), it);
   return [...map.values()];
 }
+const upsert = <T extends { id: string }>(list: T[], items: T[]) => upsertBy((x: T) => x.id, list, items);
 
 export class ServerSource implements DataSource {
   readonly mode = "server" as const;
@@ -71,6 +72,7 @@ export class ServerSource implements DataSource {
           anomalyRecords: upsert(s.anomalyRecords, d.anomalyRecords),
           disputes: upsert(s.disputes, d.disputes).sort((a, b) => b.created_at - a.created_at),
           accessLogs: upsert(s.accessLogs, d.accessLogs).sort((a, b) => b.at - a.at).slice(0, 300),
+          locations: upsertBy((l) => l.package_id, s.locations, d.locations ?? []),
         };
         this.version = r.version;
         for (const fn of this.listeners) fn(this.snap);
@@ -110,7 +112,7 @@ export class ServerSource implements DataSource {
 
   async addRecipient(req: RecipientRequest) {
     try {
-      const r = await api<{ ok: true; pkg: Package; kode4: string }>("/api/paket", { method: "POST", body: JSON.stringify(req) });
+      const r = await api<{ ok: true; pkg: Package; kode4: string; location: RecipientLocation }>("/api/paket", { method: "POST", body: JSON.stringify(req) });
       await this.sync().catch(() => undefined);
       return r;
     } catch (e) {

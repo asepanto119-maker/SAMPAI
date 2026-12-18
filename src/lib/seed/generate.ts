@@ -3,16 +3,17 @@
 // Angka dashboard tidak ditulis mati; semuanya dihitung dari data yang dihasilkan di sini.
 
 import { makePackageCode, makeTicketCode, type Rand } from "../domain/codes";
-import { offsetM } from "../domain/geo";
+import { distanceM, offsetM } from "../domain/geo";
+import { VERIFIKASI_RADIUS_M, round6 } from "../domain/location";
 import { lookupKeyHash } from "../domain/hash";
 import { witaDateKey } from "../domain/format";
 import type {
-  AppUser, Dispute, HandoverLog, Kelurahan, Package, PackageStatus, PriorityReason, Stage, LogEvent,
+  AppUser, Dispute, GeoPoint, HandoverLog, Kelurahan, Package, PackageStatus, PriorityReason, RecipientLocation, Stage, LogEvent,
 } from "../domain/types";
 import { GUDANG, KELURAHAN } from "./kelurahan";
 import { DEMO_USERS, SYSTEM_ACTOR } from "./users";
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 export const DEMO_PACKAGE_ID = "PKT-7F3K-21";
 /** 4 digit simulasi untuk mencoba cek status tanpa kode paket (bukan NIK sungguhan) */
 export const DEMO_LAST4 = "4821";
@@ -48,6 +49,7 @@ export interface SeedData {
   packages: Package[];
   logs: HandoverLog[];
   disputes: Dispute[];
+  locations: RecipientLocation[];
   users: AppUser[];
 }
 
@@ -113,6 +115,7 @@ export async function generateSeed(opts: SeedOptions): Promise<SeedData> {
 
   const periodStart = witaTime(now, 16, 8 * 60);
   const packages: Package[] = [];
+  const homes = new Map<string, GeoPoint>();
   const logs: HandoverLog[] = [];
   let logSeq = 0;
 
@@ -197,7 +200,6 @@ export async function generateSeed(opts: SeedOptions): Promise<SeedData> {
         lookup_key_hash: await lookupKeyHash(last4, k.name, salt),
         priority_home_delivery: priority !== null,
         priority_reason: priority,
-        home: { lat: +home.lat.toFixed(6), lng: +home.lng.toFixed(6) },
         status,
         current_holder_uid: null,
         current_holder_name: null,
@@ -294,6 +296,7 @@ export async function generateSeed(opts: SeedOptions): Promise<SeedData> {
         setHolder(gudang);
       }
       packages.push(p);
+      homes.set(p.id, home);
     }
   }
 
@@ -349,5 +352,58 @@ export async function generateSeed(opts: SeedOptions): Promise<SeedData> {
     if (inTallo || inBont) p.has_anomaly = true;
   }
 
-  return { version: SEED_VERSION, generated_at: now, packages, logs, disputes, users: DEMO_USERS };
+  const locations = buildSeedLocations(packages, homes, opts.seed ?? 20261218, periodStart);
+
+  return { version: SEED_VERSION, generated_at: now, packages, logs, disputes, locations, users: DEMO_USERS };
+}
+
+/* ---------------- Lokasi rumah simulasi ---------------- */
+
+const JALAN: Record<string, string[]> = {
+  Mangasa: ["Jl. Daeng Tata", "Jl. Mangasa Raya", "Jl. Kampung Bonto"],
+  Tallo: ["Jl. Tinumbu", "Jl. Sultan Abdullah", "Jl. Kandea"],
+  Rappocini: ["Jl. Rappocini Raya", "Jl. Tidung", "Jl. Mapala"],
+  Panakkukang: ["Jl. Pandang Raya", "Jl. Toddopuli", "Jl. Batua Raya"],
+  Jongaya: ["Jl. Kumala", "Jl. Andi Tonro", "Jl. Daeng Tompo"],
+  Bontoala: ["Jl. Lamuru", "Jl. Butung", "Jl. Bontoala"],
+  Karuwisi: ["Jl. Karuwisi Utara", "Jl. Lagaligo", "Jl. Urip Sumoharjo"],
+  Antang: ["Jl. Antang Raya", "Jl. Tamangapa Raya", "Jl. Inspeksi PAM"],
+  Paccerakkang: ["Jl. Paccerakkang", "Jl. Kapasa Raya", "Jl. Daya"],
+  Sudiang: ["Jl. Sudiang Raya", "Jl. Laikang", "Jl. Goa Ria"],
+};
+const WARNA = ["hijau", "biru", "putih", "kuning", "cokelat", "abu-abu"];
+const CIRI = ["rumah pagar", "rumah cat", "rumah panggung cat", "rumah pintu"];
+const ARAH = ["sebelah", "depan", "belakang", "dekat"];
+const TEMPAT = ["masjid", "pos ronda", "warung kelontong", "sekolah dasar", "lapangan voli", "posyandu", "kios pulsa", "musala"];
+
+/**
+ * Alamat & patokan fiktif untuk setiap penerima seed. Memakai deret acak terpisah agar angka
+ * dashboard (yang bergantung pada deret utama) tidak berubah.
+ */
+function buildSeedLocations(packages: Package[], homes: Map<string, GeoPoint>, seed: number, at: number): RecipientLocation[] {
+  const r = mulberry32((seed ^ 0x5a17c0de) >>> 0);
+  const pick = <T,>(arr: T[]) => arr[Math.floor(r() * arr.length)];
+  return packages.map((p) => {
+    const home = homes.get(p.id)!;
+    const [, rt = "01", rw = "01"] = /RT (\d+) \/ RW (\d+)/.exec(p.rt_rw) ?? [];
+    const jalan = pick(JALAN[p.kelurahan] ?? ["Jl. Poros"]);
+    const lorong = 1 + Math.floor(r() * 9);
+    const proof = p.status === "DITERIMA_WARGA" ? p.delivery_proof : null;
+    return {
+      package_id: p.id,
+      kelurahan: p.kelurahan,
+      lat: round6(home.lat),
+      lng: round6(home.lng),
+      alamat_teks: `${jalan} Lr. ${lorong} No. ${1 + Math.floor(r() * 60)}, Kel. ${p.kelurahan}, Kec. ${p.kecamatan} (simulasi)`,
+      patokan: `Lorong ${lorong}, ${pick(CIRI)} ${pick(WARNA)} ${pick(ARAH)} ${pick(TEMPAT)}`,
+      rt,
+      rw,
+      sumber_lokasi: r() < 0.55 ? "gps" : "geser_peta",
+      akurasi_meter: 4 + Math.floor(r() * 22),
+      lokasi_diverifikasi: proof ? distanceM(proof, home) <= VERIFIKASI_RADIUS_M : false,
+      diperbarui_oleh: "Data simulasi DTSEN",
+      diperbarui_pada: at,
+      simulasi: true,
+    };
+  });
 }

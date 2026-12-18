@@ -3,6 +3,7 @@
 
 import { buildDelivery, buildHandover, buildReschedule, type Built, type CapturedPoint } from "./mutations";
 import type { AppUser, Package, VisitSession } from "./types";
+import type { LocationInput } from "./location";
 
 export type PackageAction =
   | { kind: "handover"; package_id: string; at: number; point: CapturedPoint | null }
@@ -54,4 +55,6 @@ export interface RecipientRequest {
   kelurahan: string;
   item_type: string;
   priority: "LANSIA" | "DISABILITAS" | null;
+  /** Lokasi rumah dari pemilih peta (wajib) */
+  lokasi: LocationInput;
 }

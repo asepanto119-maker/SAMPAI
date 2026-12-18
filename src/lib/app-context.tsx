@@ -16,7 +16,8 @@ import { demoUser } from "./seed/users";
 import type { PackageAction, RecipientRequest } from "./domain/actions";
 import type { CapturedPoint, RescheduleInput } from "./domain/mutations";
 import { newId } from "./domain/codes";
-import type { AccessAction, Anomaly, AnomalyAction, AnomalyRecord, AppUser, DetectedAnomaly, Package } from "./domain/types";
+import type { AccessAction, Anomaly, AnomalyAction, AnomalyRecord, AppUser, DetectedAnomaly, Package, RecipientLocation } from "./domain/types";
+import { canSeeLocation } from "./domain/location";
 import {
   enqueue, isOnline, listQueue, markFailed, onQueueChange, removeQueued, type PhotoStats, type QueueItem,
 } from "./offline/queue";
@@ -42,6 +43,8 @@ interface AppCtx {
   ensureData(): void;
   snapshot: Snapshot;
   pkgById: Map<string, Package>;
+  /** Lokasi rumah yang boleh dibaca pengguna aktif (agen pemegang paket / Admin Dinsos) */
+  locById: Map<string, RecipientLocation>;
   anomalies: Anomaly[];
   now: number;
   source: DataSource | null;
@@ -49,7 +52,7 @@ interface AppCtx {
   handover(pkgId: string, point: CapturedPoint | null): Promise<ActionResult>;
   deliver(pkgId: string, input: { point: CapturedPoint; face_verified: boolean; face_score: number }, photo: string, stats: PhotoStats): Promise<ActionResult>;
   reschedule(pkgId: string, input: Omit<RescheduleInput, "has_photo">, photo: string): Promise<ActionResult>;
-  addRecipient(req: RecipientRequest): Promise<{ ok: true; pkg: Package; kode4: string } | { ok: false; reason: string }>;
+  addRecipient(req: RecipientRequest): Promise<{ ok: true; pkg: Package; kode4: string; location: RecipientLocation } | { ok: false; reason: string }>;
   anomalyAction(a: Anomaly, action: AnomalyAction["action"], note: string | null): Promise<void>;
   ensureAnomalySummary(a: Anomaly, force?: boolean): Promise<void>;
   publicLookup(q: PublicQuery): ReturnType<DataSource["publicLookup"]>;
@@ -203,7 +206,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshQueue]);
 
   const pkgById = useMemo(() => new Map(snapshot.packages.map((p) => [p.id, p])), [snapshot.packages]);
-  const detected = useMemo(() => detectAnomalies(snapshot.packages, KELURAHAN), [snapshot.packages]);
+  const locById = useMemo(() => {
+    // Server sudah menyaring per peran; penyaringan yang sama diterapkan untuk Mode Demo.
+    const at = Date.now();
+    return new Map(snapshot.locations.filter((l) => canSeeLocation(user, pkgById.get(l.package_id), at)).map((l) => [l.package_id, l]));
+  }, [snapshot.locations, pkgById, user]);
+  const detected = useMemo(() => detectAnomalies(snapshot.packages, KELURAHAN, locById), [snapshot.packages, locById]);
   const anomalies = useMemo(() => mergeAnomalies(detected, snapshot.anomalyRecords), [detected, snapshot.anomalyRecords]);
 
   // --- Aksi petugas (langsung atau lewat antrean offline) ---
@@ -324,6 +332,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ensureData,
     snapshot,
     pkgById,
+    locById,
     anomalies,
     now,
     source,

@@ -32,8 +32,6 @@ CREATE TABLE IF NOT EXISTS packages (
   lookup_key_hash CHAR(64) NOT NULL,
   priority_home_delivery TINYINT(1) NOT NULL DEFAULT 0,
   priority_reason VARCHAR(16) NULL,
-  home_lat DOUBLE NOT NULL,
-  home_lng DOUBLE NOT NULL,
   status VARCHAR(24) NOT NULL,
   current_holder_uid VARCHAR(64) NULL,
   current_holder_name VARCHAR(120) NULL,
@@ -56,6 +54,28 @@ CREATE TABLE IF NOT EXISTS packages (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Jejak serah terima: hanya boleh ditambah (dijaga trigger di bawah)
+-- Lokasi rumah penerima (data pribadi). Terpisah dari tabel paket agar hanya dikirim ke
+-- agen pemegang paket dan Admin Dinsos; setiap pembukaan dicatat di access_logs.
+CREATE TABLE IF NOT EXISTS recipient_locations (
+  package_id VARCHAR(16) PRIMARY KEY,
+  kelurahan VARCHAR(64) NOT NULL,
+  lat DECIMAL(9,6) NOT NULL,
+  lng DECIMAL(9,6) NOT NULL,
+  alamat_teks VARCHAR(200) NOT NULL,
+  patokan VARCHAR(200) NOT NULL,
+  rt VARCHAR(3) NOT NULL,
+  rw VARCHAR(3) NOT NULL,
+  sumber_lokasi VARCHAR(16) NOT NULL,
+  akurasi_meter INT NULL,
+  lokasi_diverifikasi TINYINT(1) NOT NULL DEFAULT 0,
+  diperbarui_oleh VARCHAR(120) NOT NULL,
+  diperbarui_pada BIGINT NOT NULL,
+  simulasi TINYINT(1) NOT NULL DEFAULT 1,
+  seq BIGINT NOT NULL DEFAULT 0,
+  INDEX idx_loc_kel (kelurahan),
+  INDEX idx_loc_seq (seq)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS handover_logs (
   id VARCHAR(40) PRIMARY KEY,
   package_id VARCHAR(16) NOT NULL,

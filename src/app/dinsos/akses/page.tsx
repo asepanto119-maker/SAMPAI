@@ -13,6 +13,7 @@ const LABEL: Record<AccessAction, string> = {
   LIHAT_FOTO_SANGGAH: "Melihat foto lampiran sanggah",
   UNDUH_LAPORAN_CSV: "Mengunduh laporan CSV",
   CETAK_LAPORAN: "Mencetak laporan",
+  LIHAT_LOKASI_PENERIMA: "Membuka lokasi rumah penerima",
 };
 
 export default function AksesPage() {

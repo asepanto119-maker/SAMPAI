@@ -11,6 +11,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Badge, DelayBadge, PackageCode, PriorityBadge, StatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
+import { HomeHint } from "@/components/HomeHint";
+import { navigationUrl } from "@/lib/domain/location";
 
 export default function PetugasHome() {
   const app = useAppData();
@@ -258,6 +260,8 @@ function AgenHome({ user }: { user: AppUser }) {
 }
 
 function DeliveryCard({ p, now }: { p: Package; now: number }) {
+  const { locById } = useAppData();
+  const home = locById.get(p.id);
   const late = isDelayed(p, now);
   return (
     <li className={`rounded-lg border bg-surface p-4 ${p.priority_home_delivery ? "border-warning" : "border-border"}`}>
@@ -276,16 +280,21 @@ function DeliveryCard({ p, now }: { p: Package; now: number }) {
           <Icon name="event_repeat" size={16} /> Kunjungan ke-{p.reschedule_count + 1}
         </p>
       )}
+      {home && <HomeHint home={home} compact />}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <a
-          href={`https://www.google.com/maps/dir/?api=1&destination=${p.home.lat},${p.home.lng}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-border-strong text-label-lg hover:bg-primary-soft"
-          aria-label={`Buka rute peta ke ${p.recipient_masked_name} (tab baru)`}
-        >
-          <Icon name="directions" size={20} /> Rute peta
-        </a>
+        {home ? (
+          <a
+            href={navigationUrl(home)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-border-strong text-label-lg hover:bg-primary-soft"
+            aria-label={`Navigasi ke rumah ${p.recipient_masked_name} di Google Maps (tab baru)`}
+          >
+            <Icon name="directions" size={20} /> Navigasi
+          </a>
+        ) : (
+          <span className="inline-flex min-h-12 items-center justify-center rounded-md border border-dashed border-border-strong px-2 text-center text-body-md text-muted">Lokasi belum ada</span>
+        )}
         <Link href={`/petugas/antar/${p.id}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-primary text-label-lg text-on-primary hover:bg-primary-strong">
           <Icon name="photo_camera" size={20} /> Antar & bukti
         </Link>

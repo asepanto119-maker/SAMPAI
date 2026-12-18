@@ -96,11 +96,12 @@ describe("rantai serah terima", async () => {
 });
 
 describe("aturan keterlambatan & anomali", () => {
-  const base = { kelurahan: "Mangasa", status: "DITERIMA_WARGA", current_holder_uid: "x", current_holder_name: "x", home: { lat: -5.19, lng: 119.43 } } as Package;
+  const home = { lat: -5.19, lng: 119.43 };
+  const base = { kelurahan: "Mangasa", status: "DITERIMA_WARGA", current_holder_uid: "x", current_holder_name: "x" } as Package;
   const at = (i: number, dx: number, minutes: number): Package => ({
     ...base,
     id: `PKT-TEST-${i}`,
-    delivery_proof: { lat: offsetM(base.home, dx, 0).lat, lng: offsetM(base.home, dx, 0).lng, accuracy_m: 5, face_verified: true, face_score: 0.9, timestamp: NOW + minutes * 60_000, has_photo: true, ai_check_status: "VALID", ai_note: null, ai_source: null },
+    delivery_proof: { lat: offsetM(home, dx, 0).lat, lng: offsetM(home, dx, 0).lng, accuracy_m: 5, face_verified: true, face_score: 0.9, timestamp: NOW + minutes * 60_000, has_photo: true, ai_check_status: "VALID", ai_note: null, ai_source: null },
   });
 
   it("5 paket dalam 15 m dan 60 menit = klaster", () => {
@@ -113,8 +114,13 @@ describe("aturan keterlambatan & anomali", () => {
   });
   it("titik posko resmi dikecualikan", () => {
     const posko = KELURAHAN.find((k) => k.name === "Mangasa")!.posko[0];
-    const pkgs = [0, 1, 2, 3, 4, 5].map((i) => ({ ...at(i, 0, i * 5), delivery_proof: { ...at(i, 0, i * 5).delivery_proof!, lat: posko.lat, lng: posko.lng }, home: posko }));
+    const pkgs = [0, 1, 2, 3, 4, 5].map((i) => ({ ...at(i, 0, i * 5), delivery_proof: { ...at(i, 0, i * 5).delivery_proof!, lat: posko.lat, lng: posko.lng } }));
     expect(detectAnomalies(pkgs, KELURAHAN).filter((a) => a.type === "GPS_CLUSTER")).toHaveLength(0);
+  });
+  it("bukti terima > 1 km dari rumah = GPS_JAUH (memakai tabel lokasi)", () => {
+    const p = at(9, 1500, 0);
+    expect(detectAnomalies([p], KELURAHAN, new Map([[p.id, home]])).filter((a) => a.type === "GPS_JAUH")).toHaveLength(1);
+    expect(detectAnomalies([p], KELURAHAN).filter((a) => a.type === "GPS_JAUH")).toHaveLength(0);
   });
   it("terlambat setelah 24 jam di satu tahap", () => {
     const p = { ...base, status: "DI_KELURAHAN", stage_entered_at: NOW - 25 * 3_600_000 } as Package;

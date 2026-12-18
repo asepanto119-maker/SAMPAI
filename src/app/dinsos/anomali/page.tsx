@@ -99,7 +99,7 @@ function Anomali() {
 }
 
 function Detail({ a, onDone }: { a: Anomaly; onDone: () => void }) {
-  const { pkgById, snapshot, ensureAnomalySummary, anomalyAction } = useAppData();
+  const { pkgById, locById, snapshot, ensureAnomalySummary, anomalyAction, logAccess } = useAppData();
   const [trail, setTrail] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -110,6 +110,12 @@ function Detail({ a, onDone }: { a: Anomaly; onDone: () => void }) {
     if (a.ai_summary) return;
     setSummaryState("memuat");
     ensureAnomalySummary(a).finally(() => setSummaryState("siap"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.id]);
+
+  // Peta detail menampilkan titik rumah persis: pembukaannya dicatat di log akses.
+  useEffect(() => {
+    if (a.center && a.affected_package_ids.some((id) => locById.has(id))) logAccess("LIHAT_LOKASI_PENERIMA", `Peta kejanggalan ${a.id}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a.id]);
 
@@ -176,11 +182,14 @@ function Detail({ a, onDone }: { a: Anomaly; onDone: () => void }) {
           center={a.center}
           zoom={16}
           className="h-[260px]"
-          points={pkgs.map((p) => ({ id: p.id, lat: p.home.lat, lng: p.home.lng, tone: "normal" as const, label: `Perkiraan rumah ${p.recipient_masked_name}` }))}
+          points={pkgs.flatMap((p) => {
+            const h = locById.get(p.id);
+            return h ? [{ id: p.id, lat: h.lat, lng: h.lng, tone: "normal" as const, label: `Rumah ${p.recipient_masked_name}` }] : [];
+          })}
           clusters={a.type === "GPS_CLUSTER" ? [{ id: a.id, lat: a.center.lat, lng: a.center.lng, count: a.affected_package_ids.length, label: "Titik bukti terima" }] : []}
         />
       )}
-      {a.type === "GPS_CLUSTER" && <p className="-mt-3 text-body-md text-muted">Titik hijau: perkiraan rumah penerima. Lingkaran merah: titik GPS tempat semua bukti terima dicatat.</p>}
+      {a.type === "GPS_CLUSTER" && <p className="-mt-3 text-body-md text-muted">Titik hijau: rumah penerima (data simulasi). Lingkaran merah: titik GPS tempat semua bukti terima dicatat. Pembukaan peta ini tercatat di log akses.</p>}
 
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full min-w-[600px] text-left text-body-md">
