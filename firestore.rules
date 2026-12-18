@@ -1,0 +1,127 @@
+rules_version = '2';
+
+// Security Rules SAMPAI (Firebase paket Spark).
+// Prinsip: tidak ada akses publik langsung; warga dilayani lewat Route Handler server.
+// Log serah terima dan log akses hanya bisa ditambah (append-only).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function role() { return me().role; }
+    function isDinsos() { return signedIn() && role() == 'admin_dinsos'; }
+    function isPetugas() { return signedIn() && role() in ['petugas_gudang', 'petugas_kelurahan', 'agen_perlinsos']; }
+    function isStaff() { return isDinsos() || isPetugas(); }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isDinsos());
+      allow write: if false; // dikelola lewat skrip seed / konsol
+    }
+
+    // ---------- Paket ----------
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function holderKeys() {
+      return ['status', 'current_holder_uid', 'current_holder_name', 'current_holder_role', 'stage_entered_at',
+              'last_updated_at', 'reschedule_count', 'next_visit', 'needs_verification', 'delivery_proof', 'has_anomaly'];
+    }
+    function oldS() { return resource.data.status; }
+    function newS() { return request.resource.data.status; }
+    function takesCustody() {
+      return request.resource.data.current_holder_uid == request.auth.uid
+        && request.resource.data.current_holder_role == role();
+    }
+    function sameKelurahan() {
+      return me().kelurahan == null || me().kelurahan == resource.data.kelurahan;
+    }
+
+    function gudangMove() {
+      return role() == 'petugas_gudang' && oldS() == 'TERVALIDASI' && newS() == 'KELUAR_GUDANG' && takesCustody();
+    }
+    function kelurahanMove() {
+      return role() == 'petugas_kelurahan' && sameKelurahan()
+        && oldS() == 'KELUAR_GUDANG' && newS() == 'DI_KELURAHAN' && takesCustody();
+    }
+    function agenPickup() {
+      return role() == 'agen_perlinsos' && sameKelurahan()
+        && oldS() == 'DI_KELURAHAN' && newS() == 'DALAM_PENGANTARAN' && takesCustody();
+    }
+    function agenFinish() {
+      return role() == 'agen_perlinsos'
+        && resource.data.current_holder_uid == request.auth.uid
+        && oldS() in ['DALAM_PENGANTARAN', 'DIJADWALKAN_ULANG']
+        && (
+          (newS() == 'DITERIMA_WARGA' && request.resource.data.delivery_proof.face_verified == true)
+          || (newS() == 'DIJADWALKAN_ULANG' && request.resource.data.reschedule_count == resource.data.reschedule_count + 1
+              && request.resource.data.reschedule_count <= 2)
+        );
+    }
+    // Hasil pemeriksaan foto disimpan oleh agen pemegang paket setelah bukti terima
+    function agenPhotoCheck() {
+      return role() == 'agen_perlinsos'
+        && resource.data.current_holder_uid == request.auth.uid
+        && oldS() == 'DITERIMA_WARGA' && newS() == 'DITERIMA_WARGA'
+        && changed().hasOnly(['delivery_proof', 'has_anomaly'])
+        && request.resource.data.delivery_proof.timestamp == resource.data.delivery_proof.timestamp;
+    }
+
+    match /packages/{id} {
+      allow read: if isStaff();
+      allow create: if isDinsos()
+        && request.resource.data.id == id
+        && request.resource.data.status == 'TERVALIDASI'
+        && request.resource.data.manual_entry == true;
+      allow update: if isPetugas()
+        && changed().hasOnly(holderKeys())
+        && (gudangMove() || kelurahanMove() || agenPickup() || agenFinish() || agenPhotoCheck())
+        || isDinsos() && changed().hasOnly(['sanggah_aktif']);
+      allow delete: if false;
+    }
+
+    // ---------- Log serah terima (append-only) ----------
+    match /handover_logs/{id} {
+      allow read: if isDinsos() || (isPetugas() && resource.data.actor_uid == request.auth.uid);
+      allow create: if isStaff()
+        && request.resource.data.id == id
+        && request.resource.data.actor_uid == request.auth.uid
+        && request.resource.data.actor_role == role();
+      allow update, delete: if false;
+    }
+
+    // ---------- Foto bukti terima: hanya Dinsos yang bisa melihat ----------
+    match /proof_photos/{packageId} {
+      allow read: if isDinsos();
+      allow create: if role() == 'agen_perlinsos'
+        && request.resource.data.uploader_uid == request.auth.uid
+        && request.resource.data.data_url.size() < 900000;
+      allow update, delete: if false;
+    }
+
+    match /dispute_photos/{id} {
+      allow read: if isDinsos();
+      allow write: if false; // dibuat server (Route Handler)
+    }
+
+    // ---------- Kejanggalan & sanggah: wewenang Dinsos ----------
+    match /anomalies/{id} {
+      allow read, create, update: if isDinsos();
+      allow delete: if false;
+    }
+
+    match /disputes/{id} {
+      allow read: if isDinsos();
+      allow create: if false; // dibuat server dari halaman warga
+      allow update: if isDinsos() && changed().hasOnly(['status', 'response_note', 'updated_at']);
+      allow delete: if false;
+    }
+
+    // ---------- Log akses data sensitif (append-only) ----------
+    match /access_logs/{id} {
+      allow read: if isDinsos();
+      allow create: if isDinsos()
+        && request.resource.data.id == id
+        && request.resource.data.actor_uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
