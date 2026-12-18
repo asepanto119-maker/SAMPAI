@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Badge, PackageCode, PriorityBadge, StatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { LocationRow } from "@/components/LocationRow";
+import { checkDeliveryDistance, formatJarak, RADIUS_ANTAR_M } from "@/lib/domain/location";
 import { PhotoCapture, type CapturedPhoto } from "@/components/PhotoCapture";
 import { HomeHint } from "@/components/HomeHint";
 
@@ -31,7 +32,10 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ queued: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loc = useLocation(home ?? null, mode === "server" && !status?.quick_login);
+  // Lokasi simulasi hanya untuk mode demo; di luar itu bukti terima wajib memakai GPS perangkat.
+  const allowSimulation = mode !== "server" || Boolean(status?.quick_login);
+  const loc = useLocation(home ?? null, !allowSimulation);
+  const near = loc.state === "siap" && loc.point ? checkDeliveryDistance(home, loc.point) : null;
 
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 15_000);
@@ -59,6 +63,7 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
     face.state !== "cocok" && "verifikasi wajah cocok",
     !photo && "foto serah terima",
     loc.state !== "siap" && "lokasi GPS",
+    near && !near.ok && `posisi dalam ${RADIUS_ANTAR_M} m dari rumah penerima`,
   ].filter(Boolean) as string[];
 
   const submit = async () => {
@@ -186,7 +191,16 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
 
             <PhotoCapture label="Foto serah terima" hint="Paket terlihat jelas di tangan penerima atau di depan rumah." value={photo} onChange={setPhoto} />
 
-            <LocationRow loc={loc} />
+            <LocationRow loc={loc} allowSimulation={allowSimulation} />
+            {near && near.meter !== null && (
+              <p
+                role={near.ok ? "status" : "alert"}
+                className={`flex items-start gap-2 rounded-md p-3 text-body-md ${near.ok ? "bg-success-soft text-on-success-soft" : "bg-danger-soft text-on-danger-soft"}`}
+              >
+                <Icon name={near.ok ? "check_circle" : "block"} size={20} className="mt-0.5 shrink-0" />
+                {near.ok ? `Anda berada ± ${formatJarak(near.meter)} dari rumah penerima.` : near.reason}
+              </p>
+            )}
 
             <div className="flex items-start gap-3">
               <Icon name="schedule" size={22} className="mt-0.5 text-primary" />

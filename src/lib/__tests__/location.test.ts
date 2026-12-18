@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  blurPoint, canSeeLocation, inMakassar, locationWarnings, navigationUrl, nearestNeighborOrder, round6, sanitizeLocationInput, verifyByProof,
+  blurPoint, canSeeLocation, checkDeliveryDistance, RADIUS_ANTAR_M, inMakassar, locationWarnings, navigationUrl, nearestNeighborOrder, round6, sanitizeLocationInput, verifyByProof,
 } from "@/lib/domain/location";
 import { distanceM, offsetM } from "@/lib/domain/geo";
 import { generateSeed } from "@/lib/seed/generate";
@@ -87,6 +87,15 @@ describe("verifikasi, pengaburan, rute", () => {
   it("bukti terima ≤ 50 m menandai lokasi terverifikasi", () => {
     expect(verifyByProof(loc, offsetM(loc, 30, 0), NOW)?.lokasi_diverifikasi).toBe(true);
     expect(verifyByProof(loc, offsetM(loc, 80, 0), NOW)).toBeNull();
+  });
+
+  it("bukti terima ditolak bila kurir lebih dari 100 m dari rumah", () => {
+    expect(checkDeliveryDistance(loc, offsetM(loc, 60, 40)).ok).toBe(true);
+    const jauh = checkDeliveryDistance(loc, offsetM(loc, RADIUS_ANTAR_M + 30, 0));
+    expect(jauh.ok).toBe(false);
+    if (!jauh.ok) expect(jauh.reason).toContain("130 m");
+    // Paket tanpa lokasi rumah tidak bisa dibandingkan
+    expect(checkDeliveryDistance(null, loc)).toEqual({ ok: true, meter: null });
   });
 
   it("titik kabur selalu ≤ ±200 m dari aslinya dan sama untuk rumah bertetangga", () => {

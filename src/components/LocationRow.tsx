@@ -4,7 +4,8 @@ import { Icon } from "./ui/Icon";
 import { formatKoordinat } from "@/lib/domain/format";
 import type { useLocation } from "@/lib/use-location";
 
-export function LocationRow({ loc }: { loc: ReturnType<typeof useLocation> }) {
+/** allowSimulation=false menyembunyikan lokasi simulasi (bukti terima di luar mode demo wajib memakai GPS perangkat). */
+export function LocationRow({ loc, allowSimulation = true }: { loc: ReturnType<typeof useLocation>; allowSimulation?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start gap-3">
@@ -28,6 +29,7 @@ export function LocationRow({ loc }: { loc: ReturnType<typeof useLocation> }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2 pl-9">
+        {(allowSimulation || loc.source === "simulasi") && (
         <button
           type="button"
           onClick={() => loc.setSource(loc.source === "simulasi" ? "perangkat" : "simulasi")}
@@ -35,9 +37,10 @@ export function LocationRow({ loc }: { loc: ReturnType<typeof useLocation> }) {
         >
           {loc.source === "simulasi" ? "Pakai GPS perangkat" : "Pakai lokasi simulasi"}
         </button>
-        {loc.state === "gagal" && (
+        )}
+        {loc.source === "perangkat" && loc.state !== "mencari" && (
           <button type="button" onClick={loc.retry} className="min-h-12 rounded-md px-3 text-label-lg text-primary-strong hover:bg-primary-soft">
-            Coba lagi
+            {loc.state === "gagal" ? "Coba lagi" : "Perbarui posisi"}
           </button>
         )}
       </div>

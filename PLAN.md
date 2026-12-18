@@ -88,11 +88,11 @@ Diadaptasi dari spesifikasi fitur (Firestore → MySQL, Security Rules → pemer
 
 1. **Pemilih lokasi** di Layar 17: pin tetap di tengah, peta yang digeser (jari, tetikus, panah, +/−). GPS dengan akurasi (minta rapikan bila > 30 m), pencarian alamat Places dibatasi Kota Makassar dengan session token, reverse geocoding saat peta berhenti (jeda 600 ms; tanpa Google: "Lokasi dipilih: lat, lng"). Patokan, kelurahan, RT/RW (dropdown) di bawah peta. "Simpan lokasi" mengunci pin dan menampilkan ringkasan.
 2. **Validasi & akses:** lokasi wajib; di luar Makassar atau > 1 km dari pusat kelurahan perlu konfirmasi (diperiksa ulang di server). `recipient_locations` hanya dikirim ke Admin Dinsos dan agen pemegang paket; setiap pembukaan dicatat (`LIHAT_LOKASI_PENERIMA`). Peta ringkasan dikaburkan ±200 m. `lokasi_diverifikasi` menjadi true bila bukti terima ≤ 50 m dari pin.
-3. **Rute antar** `/petugas/rute`: nearest-neighbor, urutan manual disimpan per petugas per hari, Routes API TWO_WHEELER bila ada kunci, tautan navigasi roda dua, titik hijau setelah diterima.
+3. **Rute antar** `/petugas/rute`: nearest-neighbor, urutan manual disimpan per petugas per hari, peta hanya titik bernomor (garis rute dihapus atas permintaan), tautan navigasi roda dua, titik hijau setelah diterima. Bukti terima ditolak bila kurir lebih dari 100 m dari pin rumah (`checkDeliveryDistance`, server + Mode Demo + form).
 4. **Aksesibilitas:** peta bukan satu-satunya cara (GPS + kolom alamat; daftar rute lengkap tanpa peta), `aria-live` untuk alamat dan perubahan urutan, fokus keyboard dipindah ke bagian yang baru muncul, kontrol zoom 48 px.
 5. **Seed v4:** semua penerima punya lokasi dan patokan fiktif berlabel simulasi. Skema berubah: jalankan `npm run db:setup -- --reset`.
 
-Catatan: kunci Google belum diisi, sehingga jalur Google (pencarian, geocoding, Routes API) baru diuji sampai kondisi gagal/kunci ditolak; jalur Leaflet diuji penuh.
+Catatan: kunci Google belum diisi, sehingga jalur Google (pencarian, geocoding) baru diuji sampai kondisi gagal/kunci ditolak; jalur Leaflet diuji penuh.
 
 ## Penerapan antislop-ui terhadap desain Stitch
 

@@ -14,6 +14,8 @@ export const KELURAHAN_RADIUS_M = 1_000;
 export const GPS_RAPIKAN_M = 30;
 /** Bukti terima dalam radius ini menandai lokasi rumah terverifikasi */
 export const VERIFIKASI_RADIUS_M = 50;
+/** Bukti terima hanya bisa dikirim bila posisi kurir sedekat ini dengan pin rumah (memberi ruang untuk galat GPS ponsel) */
+export const RADIUS_ANTAR_M = 100;
 /** Ukuran grid pengaburan peta agregat */
 export const GRID_KABUR_M = 200;
 
@@ -134,6 +136,21 @@ export function canSeeLocation(user: AppUser | null, pkg: Package | undefined, n
 export function verifyByProof(loc: RecipientLocation, proof: GeoPoint, at: number): RecipientLocation | null {
   if (loc.lokasi_diverifikasi || distanceM(loc, proof) > VERIFIKASI_RADIUS_M) return null;
   return { ...loc, lokasi_diverifikasi: true, diperbarui_pada: at };
+}
+
+/**
+ * Penjaga jarak bukti terima: kurir harus berada di dekat rumah penerima.
+ * Dipakai di server (sumber kebenaran), Mode Demo, dan tampilan form. Paket tanpa lokasi rumah tidak bisa dibandingkan.
+ */
+export function checkDeliveryDistance(home: GeoPoint | null | undefined, point: GeoPoint): { ok: true; meter: number | null } | { ok: false; meter: number; reason: string } {
+  if (!home) return { ok: true, meter: null };
+  const meter = Math.round(distanceM(home, point));
+  if (meter <= RADIUS_ANTAR_M) return { ok: true, meter };
+  return {
+    ok: false,
+    meter,
+    reason: `Posisi Anda ${formatJarak(meter)} dari rumah penerima. Bukti terima hanya bisa dikirim dalam ${RADIUS_ANTAR_M} m dari rumah. Datangi rumah penerima lalu perbarui posisi.`,
+  };
 }
 
 /** Bulatkan titik ke grid ±200 m untuk peta agregat (titik rumah tidak pernah tampil persis) */

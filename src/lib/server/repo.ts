@@ -8,7 +8,7 @@ import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from ".
 import { lookupKeyHash } from "../domain/hash";
 import { newId, normalizePackageCode, normalizeTicketCode } from "../domain/codes";
 import { kelurahanByName } from "../seed/kelurahan";
-import { canSeeLocation, sanitizeLocationInput, verifyByProof } from "../domain/location";
+import { canSeeLocation, checkDeliveryDistance, sanitizeLocationInput, verifyByProof } from "../domain/location";
 import type {
   AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package, PublicStatus, RecipientLocation, Role,
 } from "../domain/types";
@@ -242,12 +242,18 @@ export async function performAction(user: AppUser, a: PackageAction): Promise<{ 
     if (!current) return { ok: false as const, reason: `Kode paket ${action.package_id} tidak ditemukan.` };
     const built = buildFromAction(current, user, action);
     if (!built.ok) return built;
+    let home: RecipientLocation | null = null;
+    if (action.kind === "deliver") {
+      const [locRows] = await c.query<Row[]>("SELECT * FROM recipient_locations WHERE package_id = ? FOR UPDATE", [action.package_id]);
+      home = locRows[0] ? rowToLocation(locRows[0]) : null;
+      const near = checkDeliveryDistance(home, action.point);
+      if (!near.ok) return { ok: false as const, reason: near.reason };
+    }
     const seq = await nextSeq(c);
     await savePackage(c, built.pkg, seq);
     await c.query("INSERT INTO handover_logs SET ?", [logToRow(built.log, seq)]);
     if (action.kind === "deliver" && built.pkg.delivery_proof) {
-      const [locRows] = await c.query<Row[]>("SELECT * FROM recipient_locations WHERE package_id = ? FOR UPDATE", [action.package_id]);
-      const verified = locRows[0] ? verifyByProof(rowToLocation(locRows[0]), built.pkg.delivery_proof, action.at) : null;
+      const verified = home ? verifyByProof(home, built.pkg.delivery_proof, action.at) : null;
       if (verified) await c.query("UPDATE recipient_locations SET lokasi_diverifikasi = 1, diperbarui_pada = ?, seq = ? WHERE package_id = ?", [verified.diperbarui_pada, seq, action.package_id]);
     }
     const photo = actionPhoto(action);

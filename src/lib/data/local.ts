@@ -8,7 +8,7 @@ import { normalizePackageCode, normalizeTicketCode } from "../domain/codes";
 import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
 import { actionPhoto, buildFromAction, type PackageAction, type RecipientRequest } from "../domain/actions";
 import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package, RecipientLocation } from "../domain/types";
-import { sanitizeLocationInput, verifyByProof } from "../domain/location";
+import { checkDeliveryDistance, sanitizeLocationInput, verifyByProof } from "../domain/location";
 import { newId } from "../domain/codes";
 import { kelurahanByName } from "../seed/kelurahan";
 import type { PhotoStats } from "../offline/queue";
@@ -176,13 +176,17 @@ export class LocalDemoSource implements DataSource {
     if (!current) return { ok: false, reason: `Kode paket ${action.package_id} tidak ditemukan.` };
     const built = buildFromAction(current, user, action);
     if (!built.ok) return built;
+    const home = action.kind === "deliver" ? ((await db.get("locations", action.package_id)) as RecipientLocation | undefined) : undefined;
+    if (action.kind === "deliver") {
+      const near = checkDeliveryDistance(home, action.point);
+      if (!near.ok) return { ok: false, reason: near.reason };
+    }
     const photo = action.kind === "reschedule" ? null : actionPhoto(action);
     if (photo) await db.put("photos", { id: `proof:${action.package_id}`, data_url: photo, created_at: Date.now() });
     await this.put("packages", [built.pkg]);
     await this.put("logs", [built.log]);
     if (action.kind === "deliver" && built.pkg.delivery_proof) {
-      const loc = (await db.get("locations", action.package_id)) as RecipientLocation | undefined;
-      const verified = loc ? verifyByProof(loc, built.pkg.delivery_proof, action.at) : null;
+      const verified = home ? verifyByProof(home, built.pkg.delivery_proof, action.at) : null;
       if (verified) await this.put("locations", [verified]);
     }
     this.emit();

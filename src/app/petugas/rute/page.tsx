@@ -8,7 +8,6 @@ import { useLocation } from "@/lib/use-location";
 import { formatDateKey, formatWita, witaDateKey } from "@/lib/domain/format";
 import { distanceM } from "@/lib/domain/geo";
 import { formatJarak, navigationUrl, nearestNeighborOrder, routeLengthM } from "@/lib/domain/location";
-import { computeTwoWheelerRoute } from "@/lib/google-maps";
 import { kelurahanByName } from "@/lib/seed/kelurahan";
 import type { GeoPoint, Package, RecipientLocation } from "@/lib/domain/types";
 import { Button, ButtonLink, IconButton } from "@/components/ui/Button";
@@ -127,24 +126,6 @@ function Rute() {
   const pending = useMemo(() => ordered.filter((s) => !s.done), [ordered]);
   const sisaM = routeLengthM(start, pending.map((s) => s.loc));
 
-  // Garis rute: Routes API (sepeda motor) bila kunci Google ada, selain itu garis lurus.
-  const straight = useMemo(() => [...(start ? [start] : []), ...pending.map((s) => ({ lat: s.loc.lat, lng: s.loc.lng }))], [start, pending]);
-  const pathKey = straight.map((p) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join("|");
-  const [road, setRoad] = useState<{ key: string; path: GeoPoint[]; meters: number; seconds: number } | null>(null);
-  useEffect(() => {
-    let off = false;
-    const t = setTimeout(() => {
-      void computeTwoWheelerRoute(straight).then((r) => {
-        if (!off) setRoad(r ? { key: pathKey, ...r } : null);
-      });
-    }, 600);
-    return () => {
-      off = true;
-      clearTimeout(t);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathKey]);
-  const useRoad = road && road.key === pathKey;
 
   const mapStops = useMemo<RouteStop[]>(() => ordered.map((s, i) => ({
     id: s.pkg.id,
@@ -190,7 +171,7 @@ function Rute() {
         <p className="mt-1 text-body-md text-muted">
           {pending.length} titik belum diantar · {ordered.length - pending.length} selesai
           {pending.length > 0 && start && (
-            <> · sisa ± {formatJarak(useRoad ? road.meters : sisaM)}{useRoad ? ` (sepeda motor, ± ${Math.max(1, Math.round(road.seconds / 60))} menit)` : " (garis lurus)"}</>
+            <> · sisa ± {formatJarak(sisaM)} (jarak lurus)</>
           )}
         </p>
         <p className="mt-2 flex items-center gap-2 text-label-sm text-muted">
@@ -221,8 +202,6 @@ function Rute() {
         <RouteMap
           start={start}
           stops={mapStops}
-          path={useRoad ? road.path : straight}
-          roadPath={Boolean(useRoad)}
           label={`Peta rute antar: ${ordered.length} titik bernomor sesuai daftar di bawah. Daftar di bawah peta berisi informasi yang sama.`}
           className="h-[280px]"
         />
