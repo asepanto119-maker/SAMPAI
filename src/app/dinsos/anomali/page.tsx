@@ -230,7 +230,7 @@ function Detail({ a, onDone }: { a: Anomaly; onDone: () => void }) {
           clusters={a.type === "GPS_CLUSTER" ? [{ id: a.id, lat: a.center.lat, lng: a.center.lng, count: a.affected_package_ids.length, label: "Titik bukti terima" }] : []}
         />
       )}
-      {a.type === "GPS_CLUSTER" && <p className="-mt-3 text-body-md text-muted">Titik hijau: rumah penerima (data simulasi). Lingkaran merah: titik GPS tempat semua bukti terima dicatat. Pembukaan peta ini tercatat di log akses.</p>}
+      {a.type === "GPS_CLUSTER" && <p className="-mt-3 text-body-md text-muted">Titik hijau: rumah penerima. Lingkaran merah: titik GPS tempat semua bukti terima dicatat. Pembukaan peta ini tercatat di log akses.</p>}
 
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full min-w-[600px] text-left text-body-md">

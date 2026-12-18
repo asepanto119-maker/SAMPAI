@@ -8,7 +8,7 @@ import { STATUS_LABEL } from "@/lib/domain/status";
 import { formatAngka } from "@/lib/domain/format";
 import type { Package, PriorityReason, RecipientLocation } from "@/lib/domain/types";
 import { PageHeader } from "@/components/dinsos/PageHeader";
-import { Badge, PackageCode, SimBadge } from "@/components/ui/Badge";
+import { Badge, PackageCode } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { LocationPicker, type PickedLocation } from "@/components/location/LocationPicker";
@@ -91,8 +91,8 @@ export default function PenerimaPage() {
   return (
     <div>
       <PageHeader
-        title="Penerima simulasi"
-        desc={<span className="inline-flex flex-wrap items-center gap-2">Menambah penerima ke data simulasi DTSEN untuk demo. Bukan modul penetapan kelayakan. <SimBadge /></span>}
+        title="Input penerima"
+        desc="Menambah penerima ke data DTSEN. Bukan modul penetapan kelayakan."
       />
       <div className="grid gap-6 xl:grid-cols-[460px_1fr]">
         <section aria-labelledby="tambah" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
@@ -169,7 +169,7 @@ export default function PenerimaPage() {
                   Lokasi rumah: {created.location.alamat_teks} ({SUMBER_LABEL[created.location.sumber_lokasi].toLowerCase()}).
                 </p>
                 <p className="text-body-md">
-                  Kode cek 4 digit simulasi: <span className="font-mono font-semibold">{created.kode4}</span>. Pada data simulasi, kode ini menggantikan 4 digit terakhir NIK untuk cek status di halaman warga. Kode tidak ditampilkan lagi.
+                  Kode cek 4 digit: <span className="font-mono font-semibold">{created.kode4}</span>. Kode ini menggantikan 4 digit terakhir NIK untuk cek status di halaman warga. Kode tidak ditampilkan lagi.
                 </p>
               </div>
             )}

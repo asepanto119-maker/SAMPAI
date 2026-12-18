@@ -19,7 +19,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { QrScanPanel } from "@/components/QrScanPanel";
 import { Icon } from "@/components/ui/Icon";
-import { Badge, SimBadge, StatusBadge } from "@/components/ui/Badge";
+import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 
 export default function CekStatusPage() {
@@ -79,7 +79,7 @@ function CekStatus() {
       <div>
         <h1 className="text-display-sm text-navy">Cek status bansos Anda</h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-body-lg text-muted">
-          Tanpa membuka NIK. <SimBadge />
+          Tanpa membuka NIK.
         </p>
       </div>
 
@@ -105,7 +105,7 @@ function CekStatus() {
               void run({ code: c });
             }}
           >
-            <Field label="Kode paket atau tiket sanggah" hint={`Tertera pada stiker QR, kartu paket, atau tiket sanggah. Data simulasi: coba ${DEMO_PACKAGE_ID}.`} error={err}>
+            <Field label="Kode paket atau tiket sanggah" hint={`Tertera pada stiker QR, kartu paket, atau tiket sanggah. Contoh: ${DEMO_PACKAGE_ID}.`} error={err}>
               {(p) => <TextInput {...p} value={code} onChange={(e) => setCode(e.target.value)} placeholder="PKT-XXXX-XX atau SGH-XXXXXX" autoCapitalize="characters" autoComplete="off" className="font-mono uppercase text-mono-lg" />}
             </Field>
             <Button type="submit" size="lg" icon="search" disabled={state.kind === "loading"}>Cek status</Button>

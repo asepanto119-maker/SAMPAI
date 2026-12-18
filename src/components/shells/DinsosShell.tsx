@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAppData } from "@/lib/app-context";
 import { isDelayed } from "@/lib/domain/rules";
-import { MODE_LABEL } from "@/lib/mode";
 import { Logo } from "@/components/Logo";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ButtonLink, IconButton } from "@/components/ui/Button";
@@ -16,7 +15,7 @@ type Item = { href: string; label: string; icon: IconName; count?: number; count
 
 export function DinsosShell({ children }: { children: ReactNode }) {
   const app = useAppData();
-  const { user, sessionReady, load, loadError, anomalies, snapshot, now, mode, logout } = app;
+  const { user, sessionReady, load, loadError, anomalies, snapshot, now, logout } = app;
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -48,7 +47,7 @@ export function DinsosShell({ children }: { children: ReactNode }) {
       label: "Data & laporan",
       items: [
         { href: "/dinsos/laporan", label: "Laporan otomatis", icon: "description" },
-        { href: "/dinsos/penerima", label: "Penerima simulasi", icon: "groups" },
+        { href: "/dinsos/penerima", label: "Input penerima", icon: "groups" },
         { href: "/dinsos/akses", label: "Log akses data", icon: "visibility" },
       ],
     },
@@ -121,7 +120,7 @@ export function DinsosShell({ children }: { children: ReactNode }) {
         <div className="mt-auto flex flex-col gap-2">
           {!collapsed && (
             <p className="px-3 text-label-sm text-on-navy-muted">
-              {mode ? MODE_LABEL[mode] : ""} · Data simulasi Triwulan IV 2026
+              Triwulan IV 2026
             </p>
           )}
           <button
@@ -152,7 +151,6 @@ export function DinsosShell({ children }: { children: ReactNode }) {
           <p className="min-w-0 flex-1 truncate text-body-md text-muted">
             <span className="text-on-surface">{user.name}</span> · Dinas Sosial Kota Makassar
           </p>
-          <span className="hidden rounded-sm border border-dashed border-border-strong px-2 py-0.5 text-label-sm text-muted sm:inline">Data simulasi</span>
           <IconButton icon="logout" label="Keluar" onClick={() => void logout()} />
         </header>
         <main id="konten" className="flex-1 px-4 py-6 lg:px-8">

@@ -42,7 +42,7 @@ export function WargaShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto max-w-2xl px-4 py-4 text-body-md text-muted">
-          Prototipe Makassar Hackathon 2026 dengan data simulasi, bukan layanan resmi.{" "}
+          Prototipe Makassar Hackathon 2026, bukan layanan resmi.{" "}
           <Link href="/warga/privasi" className="text-primary underline underline-offset-4">
             Kebijakan privasi
           </Link>

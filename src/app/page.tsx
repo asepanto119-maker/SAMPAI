@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { SimBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useApp } from "@/lib/app-context";
 import { MODE_LABEL } from "@/lib/mode";
 import { formatWaktuLengkap } from "@/lib/domain/format";
-import { DEMO_PACKAGE_ID } from "@/lib/seed/generate";
 
 const ENTRIES: { href: string; icon: IconName; title: string; who: string; desc: string }[] = [
   { href: "/petugas", icon: "qr_code_scanner", title: "Aplikasi Petugas", who: "Gudang, kelurahan, Agen Perlinsos", desc: "Scan QR serah terima, daftar antar prioritas lansia & disabilitas, bukti terima di rumah warga." },
@@ -33,7 +31,6 @@ export default function Home() {
       <header className="on-navy bg-navy text-on-navy">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <Logo sub="Kota Makassar" />
-          <SimBadge className="!border-on-navy-muted !text-on-navy-muted" />
         </div>
       </header>
 
@@ -135,24 +132,6 @@ export default function Home() {
               </li>
             ))}
           </ul>
-
-          <div>
-            <h2 className="text-title-md">Alur demo 3 menit</h2>
-            <ol className="mt-2 flex flex-col gap-2 text-body-md text-on-surface">
-              <li>
-                <strong>1. Gudang ke kelurahan.</strong> Masuk sebagai Petugas Gudang, scan <span className="font-mono">{DEMO_PACKAGE_ID}</span>, lalu sebagai Petugas Kelurahan terima paket di Kel. Mangasa.
-              </li>
-              <li>
-                <strong>2. Antar ke rumah lansia.</strong> Sebagai Agen Perlinsos, ambil paket, buka daftar prioritas, verifikasi wajah, foto, GPS, kirim bukti terima.
-              </li>
-              <li>
-                <strong>3. Dashboard Dinsos.</strong> Persentase tersalurkan naik langsung; klik peringatan klaster GPS di Kel. Tallo.
-              </li>
-              <li>
-                <strong>4. Warga.</strong> Cek status <span className="font-mono">{DEMO_PACKAGE_ID}</span> lewat asisten dan coba formulir sanggah.
-              </li>
-            </ol>
-          </div>
         </section>
       </main>
 

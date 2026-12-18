@@ -12,7 +12,7 @@ import { blurPoint } from "@/lib/domain/location";
 import { KECAMATAN, KELURAHAN, KOTA_CENTER, kecamatanOf, kelurahanByName } from "@/lib/seed/kelurahan";
 import { PageHeader } from "@/components/dinsos/PageHeader";
 import { PackageTrailDialog } from "@/components/dinsos/PackageTrailDialog";
-import { Badge, SimBadge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Select, TextInput } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -105,7 +105,7 @@ export default function RingkasanPage() {
         title="Ringkasan penyaluran"
         desc={
           <span className="inline-flex flex-wrap items-center gap-2">
-            Triwulan IV 2026 · Kota Makassar · {mode === "server" ? "pembaruan tiap 3 detik dari server MySQL" : "pembaruan langsung dari Mode Demo"} <SimBadge />
+            Triwulan IV 2026 · Kota Makassar · {mode === "server" ? "pembaruan tiap 3 detik dari server MySQL" : "pembaruan langsung dari Mode Demo"}
           </span>
         }
         actions={
