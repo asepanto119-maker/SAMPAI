@@ -11,7 +11,7 @@ import { formatJarak, navigationUrl, nearestNeighborOrder, routeLengthM } from "
 import { kelurahanByName } from "@/lib/seed/kelurahan";
 import type { GeoPoint, Package, RecipientLocation } from "@/lib/domain/types";
 import { Button, ButtonLink, IconButton } from "@/components/ui/Button";
-import { Badge, PackageCode, PriorityBadge, SimBadge } from "@/components/ui/Badge";
+import { Badge, PackageCode, PriorityBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { HomeHint } from "@/components/HomeHint";
@@ -173,9 +173,6 @@ function Rute() {
           {pending.length > 0 && start && (
             <> · sisa ± {formatJarak(sisaM)} (jarak lurus)</>
           )}
-        </p>
-        <p className="mt-2 flex items-center gap-2 text-label-sm text-muted">
-          <SimBadge /> Lokasi rumah fiktif untuk demo.
         </p>
       </section>
 

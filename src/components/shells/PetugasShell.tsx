@@ -61,7 +61,7 @@ export function PetugasShell({ children }: { children: ReactNode }) {
           />
         </div>
         {mode === "demo" && (
-          <p className="bg-navy-muted px-4 py-1 text-center text-label-sm text-on-navy-muted">Mode Demo · data simulasi tersimpan di perangkat ini</p>
+          <p className="bg-navy-muted px-4 py-1 text-center text-label-sm text-on-navy-muted">Mode Demo · tersimpan di perangkat ini</p>
         )}
       </header>
 

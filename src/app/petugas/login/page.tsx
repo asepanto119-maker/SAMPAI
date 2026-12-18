@@ -8,14 +8,12 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/Button";
 import { Field, TextInput } from "@/components/ui/Field";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { SimBadge } from "@/components/ui/Badge";
 import { QUICK_ROLES } from "@/lib/seed/users";
-import { MODE_LABEL } from "@/lib/mode";
 
 const ROLE_ICON: Record<string, IconName> = { gudang_01: "warehouse", kel_mangasa: "apartment", agen_mangasa_01: "local_shipping", dinsos_01: "dashboard" };
 
 export default function LoginPage() {
-  const { mode, user, sessionReady, loginPassword, quickLogin, status } = useApp();
+  const { mode, user, sessionReady, loginPassword, quickLogin } = useApp();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,7 +40,6 @@ export default function LoginPage() {
           <Link href="/" className="rounded-md">
             <Logo sub="Portal petugas lapangan" />
           </Link>
-          {mode && <span className="text-label-sm text-on-navy-muted">{MODE_LABEL[mode]}</span>}
         </div>
       </header>
       <main id="konten" className="mx-auto flex max-w-xl flex-col gap-8 px-4 py-8">
@@ -101,13 +98,12 @@ export default function LoginPage() {
           </p>
         </section>
 
-        {(mode === "demo" || status?.quick_login) && (
+        {mode === "demo" && (
         <section aria-labelledby="judul-cepat" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id="judul-cepat" className="text-headline-md">
               Masuk cepat per peran
             </h2>
-            <SimBadge />
           </div>
           <ul className="flex flex-col gap-2">
             {QUICK_ROLES.map((r) => (

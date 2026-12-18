@@ -10,7 +10,7 @@ import type { PackageStatus } from "@/lib/domain/types";
 import { KELURAHAN } from "@/lib/seed/kelurahan";
 import { PageHeader } from "@/components/dinsos/PageHeader";
 import { PackageTrailDialog } from "@/components/dinsos/PackageTrailDialog";
-import { Badge, PackageCode, PriorityBadge, SimBadge } from "@/components/ui/Badge";
+import { Badge, PackageCode, PriorityBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, Select, TextInput } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/States";
@@ -36,7 +36,7 @@ export default function TerlambatPage() {
 
   return (
     <div>
-      <PageHeader title="Paket terlambat" desc={<span className="inline-flex flex-wrap items-center gap-2">Lebih dari 24 jam di satu tahap sejak keluar gudang. Target deteksi di bawah 24 jam. <SimBadge /></span>} />
+      <PageHeader title="Paket terlambat" desc="Lebih dari 24 jam di satu tahap sejak keluar gudang. Target deteksi di bawah 24 jam." />
 
       <section aria-label="Ringkasan keterlambatan" className="mb-6 flex flex-wrap gap-x-10 gap-y-4 rounded-xl border border-border bg-surface p-5">
         <div>

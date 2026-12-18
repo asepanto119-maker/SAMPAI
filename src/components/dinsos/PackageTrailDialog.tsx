@@ -93,7 +93,7 @@ export function PackageTrailDialog({ packageId, onClose }: { packageId: string |
                   </Button>
                 )}
                 {photo.state === "memuat" && <p className="text-body-md text-muted">Memuat foto…</p>}
-                {photo.state === "kosong" && <p className="text-body-md text-muted">Foto tidak tersedia untuk paket ini pada data simulasi.</p>}
+                {photo.state === "kosong" && <p className="text-body-md text-muted">Foto tidak tersedia untuk paket ini.</p>}
                 {photo.state === "ada" && (
                   <figure>
                     {/* eslint-disable-next-line @next/next/no-img-element */}

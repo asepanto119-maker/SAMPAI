@@ -9,7 +9,7 @@ export default function PrivasiPage() {
       <header>
         <h1 className="text-display-sm text-navy">Kebijakan privasi</h1>
         <p className="mt-1 text-body-md text-muted">
-          Berlaku untuk prototipe SAMPAI (Makassar Hackathon 2026). Seluruh data di prototipe ini adalah data simulasi. Mengacu pada UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
+          Berlaku untuk prototipe SAMPAI (Makassar Hackathon 2026). Mengacu pada UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
         </p>
       </header>
 

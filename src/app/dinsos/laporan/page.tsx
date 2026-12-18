@@ -8,7 +8,6 @@ import { ANOMALY_TYPE_LABEL } from "@/lib/domain/rules";
 import { PageHeader } from "@/components/dinsos/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { SimBadge } from "@/components/ui/Badge";
 
 export default function LaporanPage() {
   const { snapshot, anomalies, now, logAccess, mode } = useAppData();
@@ -84,7 +83,7 @@ export default function LaporanPage() {
             Laporan Penyaluran Bansos Barang · SAMPAI Kota Makassar
           </h2>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-body-md text-muted">
-            Triwulan IV 2026 · dihasilkan {formatWaktuLengkap(report.generated_at)} · sumber {mode === "server" ? "Server MySQL" : "Mode Demo lokal"} <SimBadge />
+            Triwulan IV 2026 · dihasilkan {formatWaktuLengkap(report.generated_at)} · sumber {mode === "server" ? "Server MySQL" : "Mode Demo lokal"}
           </p>
         </header>
 
