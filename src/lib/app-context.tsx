@@ -391,7 +391,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!src || !user) return { ok: false, reason: "Silakan masuk sebagai Admin Dinsos." };
       if (mode === "firebase") {
         // Hash kunci cek status dibuat di server (salt rahasia), lalu paket ditulis lewat klien Dinsos.
-        const res = await fetch("/api/dinsos/kunci-cek", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kode4: input.kode4, kelurahan: input.kelurahan.name }) });
+        const [{ firebaseAuth }] = await Promise.all([import("./firebase/client")]);
+        const token = await firebaseAuth().currentUser?.getIdToken();
+        const res = await fetch("/api/dinsos/kunci-cek", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token ?? ""}` }, body: JSON.stringify({ kode4: input.kode4, kelurahan: input.kelurahan.name }) });
         const body = (await res.json()) as { hash?: string; error?: string };
         if (!res.ok || !body.hash) return { ok: false, reason: body.error ?? "Gagal membuat kunci cek status." };
         const built = await buildRecipient(input, user, Date.now(), "", new Set(pkgById.keys()));

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { usePageTitle } from "@/lib/use-page-title";
 import { useApp } from "@/lib/app-context";
 import { ROLE_LABEL } from "@/lib/domain/status";
 import { Logo } from "@/components/Logo";
@@ -16,10 +17,13 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/petugas/riwayat", label: "Riwayat", icon: "history" },
 ];
 
+const TITLES: [RegExp, string][] = [[/^\/petugas\/login/, "Masuk petugas"], [/^\/petugas\/scan/, "Scan QR paket"], [/^\/petugas\/antar\/.+\/jadwal-ulang/, "Jadwalkan ulang"], [/^\/petugas\/antar\//, "Bukti terima"], [/^\/petugas\/riwayat/, "Riwayat & sinkronisasi"], [/^\/petugas\/gudang\/cetak/, "Cetak QR batch"], [/^\/petugas$/, "Tugas petugas"]];
+
 export default function PetugasLayout({ children }: { children: ReactNode }) {
   const { user, sessionReady, mode, logout, online, queue } = useApp();
   const pathname = usePathname();
   const router = useRouter();
+  usePageTitle(pathname, TITLES);
   const isLogin = pathname === "/petugas/login";
   const staff = user && user.role !== "admin_dinsos";
   const pending = queue.filter((q) => q.actor_uid === user?.uid).length;

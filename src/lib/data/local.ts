@@ -6,7 +6,7 @@ import { generateSeed, SEED_VERSION } from "../seed/generate";
 import { DEMO_SALT, lookupKeyHash } from "../domain/hash";
 import { normalizePackageCode } from "../domain/codes";
 import { buildDispute, toPublicStatus } from "../domain/mutations";
-import type { AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package } from "../domain/types";
+import type { AccessLog, AnomalyRecord, Dispute, HandoverLog, Package } from "../domain/types";
 import { newId } from "../domain/codes";
 import type { DataSource, NewDisputeRequest, PublicQuery, Snapshot } from "./source";
 
@@ -29,7 +29,7 @@ export class LocalDemoSource implements DataSource {
   private started: Promise<void> | null = null;
   private generatedAt: number | null = null;
 
-  start(_user: AppUser | null): Promise<void> {
+  start(): Promise<void> {
     if (!this.started) this.started = this.load();
     return this.started;
   }
@@ -155,7 +155,7 @@ export class LocalDemoSource implements DataSource {
   }
 
   async commitPackage(pkgId: string, build: Parameters<DataSource["commitPackage"]>[1], photo?: { data_url: string } | null) {
-    await this.start(null);
+    await this.start();
     const db = await this.open();
     const current = (await db.get("packages", pkgId)) as Package | undefined;
     if (!current) return { ok: false as const, reason: `Kode paket ${pkgId} tidak ditemukan.` };
@@ -215,7 +215,7 @@ export class LocalDemoSource implements DataSource {
   }
 
   async publicLookup(q: PublicQuery) {
-    await this.start(null);
+    await this.start();
     if ("code" in q) {
       const code = normalizePackageCode(q.code);
       const p = code ? this.snap.packages.find((x) => x.id === code) : undefined;
@@ -229,7 +229,7 @@ export class LocalDemoSource implements DataSource {
   }
 
   async createDispute(req: NewDisputeRequest) {
-    await this.start(null);
+    await this.start();
     const code = normalizePackageCode(req.package_id);
     const pkg = code ? this.snap.packages.find((p) => p.id === code) : undefined;
     if (!pkg) return { ok: false as const, reason: "Kode paket tidak ditemukan. Periksa kembali kode pada kartu atau stiker paket." };

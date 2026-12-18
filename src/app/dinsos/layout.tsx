@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { usePageTitle } from "@/lib/use-page-title";
 import { useAppData } from "@/lib/app-context";
 import { isDelayed } from "@/lib/domain/rules";
 import { MODE_LABEL } from "@/lib/mode";
@@ -14,10 +15,13 @@ import { Dialog } from "@/components/ui/Dialog";
 
 type Item = { href: string; label: string; icon: IconName; count?: number; countTone?: "danger" | "warning" | "info" };
 
+const TITLES: [RegExp, string][] = [[/^\/dinsos\/anomali/, "Kejanggalan"], [/^\/dinsos\/terlambat/, "Paket terlambat"], [/^\/dinsos\/sanggah/, "Sanggah warga"], [/^\/dinsos\/laporan/, "Laporan otomatis"], [/^\/dinsos\/penerima/, "Penerima simulasi"], [/^\/dinsos\/akses/, "Log akses data"], [/^\/dinsos$/, "Dashboard Dinsos"]];
+
 export default function DinsosLayout({ children }: { children: ReactNode }) {
   const app = useAppData();
   const { user, sessionReady, load, loadError, anomalies, snapshot, now, mode, logout } = app;
   const pathname = usePathname();
+  usePageTitle(pathname, TITLES);
   const [collapsed, setCollapsed] = useState(false);
   const [sheet, setSheet] = useState(false);
 
