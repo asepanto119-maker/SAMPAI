@@ -31,7 +31,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: sederhanaInit }} />
       </head>
-      <body className="min-h-dvh">
+      {/* Ekstensi peramban (mis. ColorZilla: cz-shortcut-listen) menambah atribut ke <body> sebelum React aktif. */}
+      <body className="min-h-dvh" suppressHydrationWarning>
         <a href="#konten" className="skip-link">
           Lewati ke konten utama
         </a>
