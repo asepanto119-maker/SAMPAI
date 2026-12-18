@@ -14,18 +14,22 @@ function ai(): GoogleGenAI {
   return client;
 }
 
-/** Model bisa diatur lewat GEMINI_MODEL; bila tidak tersedia, coba model cadangan. */
-const MODELS = [...new Set([process.env.GEMINI_MODEL || "gemini-flash-latest", "gemini-2.5-flash"])];
+/**
+ * Model bisa diatur lewat GEMINI_MODEL; bila tidak tersedia (404), coba model cadangan.
+ * Per Des 2026, model 2.5 tidak lagi tersedia untuk akun baru AI Studio.
+ */
+const MODELS = [...new Set([process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])];
+const TIMEOUT_MS = 20_000;
 
 export async function generate(params: Omit<GenerateContentParameters, "model">): Promise<GenerateContentResponse> {
   let lastErr: unknown = null;
   for (const model of MODELS) {
     try {
-      return await ai().models.generateContent({ ...params, model });
+      return await ai().models.generateContent({ ...params, model, config: { ...params.config, abortSignal: AbortSignal.timeout(TIMEOUT_MS) } });
     } catch (e) {
       lastErr = e;
       const msg = String((e as Error)?.message ?? e);
-      if (!/not found|404|not supported|unsupported/i.test(msg)) throw e;
+      if (!/not found|404|no longer available|not supported|unsupported/i.test(msg)) throw e;
     }
   }
   throw lastErr;
