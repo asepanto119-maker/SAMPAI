@@ -1,0 +1,83 @@
+# Rencana Implementasi SAMPAI
+
+Sumber: `prd.md` (v1.0), 17 layar Stitch + `sampai_design_system.md` + logo, skill `antislop` + `antislop-ui`.
+Status: **disetujui dengan penyesuaian (18 Des 2026) — sedang dikerjakan.**
+
+---
+
+## Keputusan final
+
+| # | Keputusan |
+| :-- | :-- |
+| D1 | Mulai dengan **Mode Demo lokal**, tetapi integrasi asli (Firebase Auth + Firestore, Gemini) disiapkan sejak awal. Mode Demo tetap tersedia sebagai cadangan saat pitching (bisa dipilih saat runtime). |
+| D2 | Gemini dipanggil lewat **Next.js Route Handler** (key hanya di server). Deploy ke **Vercel Hobby**. Firebase **hanya Auth + Firestore (paket Spark)**. Tidak memakai layanan apa pun yang butuh paket Blaze (tanpa Cloud Functions, tanpa Cloud Storage, tanpa App Hosting). |
+| D3 | Layar 17 hanya input **data simulasi**, **tanpa kolom NIK**, berlabel "Data simulasi". |
+| D4 | Skill dipasang khusus di project ini (`.claude/skills/`). **Hanya `antislop` + `antislop-ui`**; `find-skills` **tidak** dipasang. Isi antislop dibaca dulu sebelum dipakai. |
+
+### Konsekuensi teknis dari paket Spark
+- **Foto bukti terima** tidak disimpan di Cloud Storage (butuh Blaze). Foto dikompres di perangkat (maks. ±640 px, JPEG) lalu disimpan di koleksi terpisah `proof_photos/{packageId}` yang hanya bisa dibaca Admin Dinsos.
+- **Penanda terlambat** dihitung saat data dibaca (tanpa scheduler/Cloud Functions): paket dianggap terlambat bila lebih dari 24 jam di satu tahap setelah `KELUAR_GUDANG`.
+- **Deteksi anomali** berjalan di sisi aplikasi (aturan deterministik) dan hasilnya disimpan oleh sesi Admin Dinsos.
+- **Akses publik warga** (cek status, sanggah, chatbot) lewat Route Handler dengan Firebase Admin SDK (service account di env server Vercel), sehingga koleksi Firestore tidak perlu dibuka untuk publik.
+
+### Data seed
+- **Mode Demo lokal: 2.000 paket.**
+- **Firestore: ±300 paket** (agar total tulis jauh di bawah kuota harian Spark 20.000 tulis/hari).
+- Seluruh angka dashboard **dihitung dari data**, tidak ada angka yang ditulis mati.
+
+### Aturan bahasa
+- Kata berikut **tidak dipakai** di UI, kode, komentar, maupun data seed: "hilang", "tertahan", "diselundupkan", "wakil", "OTP". Dicek otomatis dengan `npm run check:kata`.
+- Penerima tidak di rumah → satu-satunya aksi adalah **"Jadwalkan ulang"** (tidak ada opsi penerimaan oleh orang lain).
+
+---
+
+## Dua keunggulan wajib
+
+### K1 — Aksesibilitas (WCAG 2.2 AA)
+- Kontras warna lulus AA (amber `#FFC233` hanya sebagai latar dengan teks gelap, tidak sebagai warna teks).
+- Semua tombol ikon punya `aria-label`; status tidak hanya dibedakan dengan warna (selalu ada teks/ikon).
+- Navigasi keyboard penuh: tautan "Lewati ke konten", urutan fokus logis, cincin fokus terlihat, dialog bisa ditutup dengan Esc.
+- Target sentuh minimal **48 px** (aksi utama petugas 56 px).
+- Pengumuman perubahan penting lewat `aria-live` (hasil scan, sinkronisasi, status paket).
+- **Text-to-speech** (Web Speech API, `id-ID`) di halaman warga: tombol "Bacakan" pada status paket dan jawaban asisten.
+- **Mode Tampilan Sederhana untuk lansia**: huruf lebih besar, satu kolom, langkah sedikit, kontras tinggi; tersimpan di perangkat.
+- Menghormati `prefers-reduced-motion`.
+- Target **Lighthouse Accessibility ≥ 95** di halaman utama tiap modul.
+
+### K2 — Pelindungan data pribadi (UU PDP No. 27/2022)
+- **Data minimum**: tidak ada NIK di mana pun. Untuk cek status dengan 4 digit, yang disimpan hanya hash dari (4 digit + kelurahan + salt server).
+- **Nama disamarkan** sejak data dibuat (`S*** (RT 03)`); nama lengkap tidak disimpan.
+- **QR hanya berisi kode acak** `PKT-XXXX-XX`.
+- **Security Rules berbasis peran** (users/{uid}.role): `handover_logs` & `access_logs` append-only, foto bukti hanya untuk Admin Dinsos, tidak ada akses baca publik ke koleksi.
+- **Audit log akses data**: setiap kali Admin Dinsos membuka foto bukti, jejak paket, detail sanggah, atau mengunduh laporan, tercatat di `access_logs` dan bisa dilihat di Dashboard.
+- **Halaman Privasi untuk warga** (`/warga/privasi`): data apa yang dikumpulkan, yang tidak, tujuan, lama simpan, dan cara mengajukan keberatan.
+- **Foto wajah tidak disimpan**: verifikasi wajah hanya simulasi di perangkat; yang tersimpan hanya hasil (cocok/tidak + skor), bukan gambar.
+
+---
+
+## Tahapan kerja (satu commit kecil per tahap)
+
+1. **Persiapan** — git, `.gitignore`, PLAN.md.
+2. **Skill & arahan desain** — pasang `antislop` + `antislop-ui`, baca isinya, `DESIGN.md` dari design system Stitch, `CLAUDE.md` (aturan project), referensi Stitch di `design/stitch/`.
+3. **Fondasi** — Next.js (App Router) + TypeScript + Tailwind; token warna/tipografi/radius/motion dari `DESIGN.md`; font via `next/font`; manifest + service worker PWA.
+4. **Domain & data** — tipe & state machine status paket, util WITA / angka Indonesia / penyamaran / kode paket, aturan terlambat & anomali (≥ 5 paket, radius 15 m, 60 menit), seed deterministik Makassar, `Repository` dengan adapter `LocalDemoRepo` (IndexedDB + BroadcastChannel) dan `FirebaseRepo` (Auth + Firestore `onSnapshot`).
+5. **PWA Petugas** — login + ganti peran cepat (layar 9), gudang & cetak batch QR (12), scan + konfirmasi serah terima berantai (2), daftar antar prioritas (1), bukti terima (3), jadwal ulang (10), riwayat + antrean offline + Sinkronkan Sekarang (11).
+6. **Dashboard Dinsos** — ringkasan KPI + progres kelurahan + peta (4), investigasi anomali (5), paket terlambat (13), kotak masuk sanggah (14), laporan CSV/PDF (15), input penerima simulasi (17), log akses data.
+7. **Halaman Warga** — cek status (6) + TTS, sanggah (7), asisten AI (8), mode tampilan sederhana (16), halaman privasi.
+8. **AI & Firebase** — Route Handler: cek foto (Gemini multimodal), ringkasan anomali, chat dengan function calling terbatas, status/sanggah warga; fallback deterministik berlabel jelas bila tanpa key; `firestore.rules`, `firebase.json`, `.env.example`, skrip seed Firestore (±300 paket + akun demo per peran).
+9. **Verifikasi** — unit test (state machine, anomali, format, penyamaran), `next build`, cek kata terlarang, uji alur demo PRD §11 di browser (390 px & 1280 px, keyboard), Lighthouse Accessibility ≥ 95, checklist antislop-ui.
+
+## Peta
+
+Leaflet + tile OpenStreetMap/CARTO sebagai bawaan (tanpa billing). Google Maps dipakai otomatis bila `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` diisi.
+
+## Penerapan antislop-ui terhadap desain Stitch
+
+- Ikon sparkle (`auto_awesome`) untuk AI → ikon fungsional + teks "Analisis Gemini".
+- Tidak ada animasi berulang tanpa pemicu; klaster anomali ditandai warna + label, bukan denyut terus-menerus.
+- KPI hanya dari data; tidak ada delta tanpa periode pembanding.
+- Semua tombol berfungsi; yang belum ada diberi label "Segera hadir".
+- Gambar placeholder Stitch diganti logo & aset lokal berukuran tetap.
+- State kosong / memuat / galat menyebut penyebab + langkah berikutnya.
+- Badge pill hanya untuk status nyata.
+- Kata "tertahan" pada desain Stitch diganti ("lebih dari 24 jam di satu tahap").
