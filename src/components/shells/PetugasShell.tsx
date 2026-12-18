@@ -63,7 +63,7 @@ export function PetugasShell({ children }: { children: ReactNode }) {
         )}
       </header>
 
-      <main id="konten" className="mx-auto w-full max-w-xl flex-1 px-4 pb-28 pt-4">
+      <main id="konten" className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-4">
         {!sessionReady || !staff ? <LoadingState what="sesi petugas" /> : children}
       </main>
 

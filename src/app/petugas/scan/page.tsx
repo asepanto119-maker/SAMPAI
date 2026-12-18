@@ -40,6 +40,7 @@ function Scan() {
   const [clock, setClock] = useState(() => Date.now());
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerRef = useRef<{ stop(): void; destroy(): void } | null>(null);
+  const mountIdRef = useRef(0);
 
   const pkg = code ? pkgById.get(code) : undefined;
   const plan = pkg && user ? planHandover(pkg, user) : null;
@@ -58,6 +59,7 @@ function Scan() {
   }, []);
 
   const stopCamera = () => {
+    mountIdRef.current += 1;
     scannerRef.current?.stop();
     scannerRef.current?.destroy();
     scannerRef.current = null;
@@ -66,13 +68,18 @@ function Scan() {
   useEffect(() => () => stopCamera(), []);
 
   const startCamera = async () => {
+    const attemptId = ++mountIdRef.current;
     setCameraError(null);
     setCamera("starting");
     try {
       const { default: QrScanner } = await import("qr-scanner");
-      if (!videoRef.current) return;
+      if (attemptId !== mountIdRef.current || !videoRef.current) return;
+      const videoEl = videoRef.current;
+      videoEl.style.removeProperty("opacity");
+      videoEl.style.removeProperty("width");
+      videoEl.style.removeProperty("height");
       const scanner = new QrScanner(
-        videoRef.current,
+        videoEl,
         (r) => {
           const c = normalizePackageCode(r.data);
           if (c) {
@@ -85,8 +92,14 @@ function Scan() {
       );
       scannerRef.current = scanner;
       await scanner.start();
+      if (attemptId !== mountIdRef.current) {
+        scanner.stop();
+        scanner.destroy();
+        return;
+      }
       setCamera("on");
     } catch (e) {
+      if (attemptId !== mountIdRef.current) return;
       setCamera("error");
       const msg = String((e as Error)?.message ?? e);
       setCameraError(
@@ -143,9 +156,9 @@ function Scan() {
         <section aria-labelledby="pemindai" className="flex flex-col gap-3">
           <h2 id="pemindai" className="sr-only">Pemindai kamera</h2>
           <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-navy">
-            <video ref={videoRef} className={`h-full w-full object-cover ${camera === "on" ? "" : "invisible"}`} muted playsInline aria-label="Tampilan kamera pemindai QR" />
+            <video ref={videoRef} className="h-full w-full object-cover" muted playsInline aria-label="Tampilan kamera pemindai QR" />
             {camera !== "on" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-on-navy">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-navy p-6 text-center text-on-navy">
                 <Icon name="qr_code_2" size={64} className="text-on-navy-muted" />
                 <p className="text-body-lg">Arahkan kamera ke QR pada paket.</p>
                 <Button size="lg" icon="photo_camera" onClick={startCamera} disabled={camera === "starting"}>

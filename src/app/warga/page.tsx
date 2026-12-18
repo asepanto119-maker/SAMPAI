@@ -1,16 +1,17 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/app-context";
 import { STATUS_LABEL, STATUS_WARGA } from "@/lib/domain/status";
 import { formatDateKey, formatWaktuLengkap } from "@/lib/domain/format";
 import { normalizePackageCode } from "@/lib/domain/codes";
+import { DISPUTE_CATEGORY_LABEL } from "@/lib/domain/mutations";
 import { publicTrail } from "@/lib/trail";
 import { useSederhana } from "@/lib/use-sederhana";
 import { KELURAHAN } from "@/lib/seed/kelurahan";
 import { DEMO_LAST4, DEMO_PACKAGE_ID } from "@/lib/seed/generate";
-import type { PublicStatus } from "@/lib/domain/types";
+import type { DisputeStatus, PublicStatus } from "@/lib/domain/types";
 import { CustodyTrail } from "@/components/CustodyTrail";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -30,24 +31,46 @@ export default function CekStatusPage() {
 type State = { kind: "idle" } | { kind: "loading" } | { kind: "error"; text: string } | { kind: "done"; results: PublicStatus[] };
 
 function CekStatus() {
-  const { publicLookup, mode } = useApp();
+  const { publicLookup, mode, source } = useApp();
   const params = useSearchParams();
+  const initialKode = params.get("kode") ?? "";
   const [tab, setTab] = useState<"kode" | "digit">("kode");
-  const [code, setCode] = useState(params.get("kode") ?? "");
+  const [code, setCode] = useState(initialKode);
   const [last4, setLast4] = useState("");
   const [kel, setKel] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [sederhana] = useSederhana();
 
-  const run = async (q: { code: string } | { last4: string; kelurahan: string }) => {
+  const run = useCallback(async (q: { code: string } | { last4: string; kelurahan: string }) => {
     setState({ kind: "loading" });
     try {
       setState({ kind: "done", results: await publicLookup(q) });
     } catch (e) {
       setState({ kind: "error", text: (e as Error).message });
     }
-  };
+  }, [publicLookup]);
+
+  useEffect(() => {
+    if (!source) return;
+    const c = normalizePackageCode(initialKode);
+    if (!c) return;
+    let active = true;
+    setTab("kode");
+    setCode(c);
+    setErr(null);
+    setState({ kind: "loading" });
+    void publicLookup({ code: c })
+      .then((results) => {
+        if (active) setState({ kind: "done", results });
+      })
+      .catch((e) => {
+        if (active) setState({ kind: "error", text: (e as Error).message });
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialKode, source, publicLookup]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -136,12 +159,24 @@ function CekStatus() {
   );
 }
 
+const DISPUTE_STATUS_UI: Record<DisputeStatus, { label: string; tone: "info" | "warning" | "success"; icon: "report" | "schedule" | "check_circle" }> = {
+  BARU: { label: "Baru diterima", tone: "info", icon: "report" },
+  DIPROSES: { label: "Sedang diproses", tone: "warning", icon: "schedule" },
+  SELESAI: { label: "Selesai", tone: "success", icon: "check_circle" },
+};
+
 function Result({ s, simple }: { s: PublicStatus; simple: boolean }) {
   const last = s.timeline[s.timeline.length - 1];
   const done = s.status === "DITERIMA_WARGA";
+  const latestDispute = s.disputes[0];
+  const disputeSpeech = latestDispute
+    ? ` Laporan sanggah ${latestDispute.id.split("").join(" ")} berstatus ${DISPUTE_STATUS_UI[latestDispute.status].label}.${
+        latestDispute.response_note ? ` Tanggapan Dinas Sosial: ${latestDispute.response_note}` : ""
+      }`
+    : "";
   const speech = `Paket ${s.id.split("").join(" ")}. Status: ${STATUS_LABEL[s.status]}. ${STATUS_WARGA[s.status]}${
     s.next_visit ? ` Kunjungan berikutnya ${formatDateKey(s.next_visit.date)}, sesi ${s.next_visit.session.toLowerCase()}.` : ""
-  }`;
+  }${disputeSpeech}`;
 
   return (
     <article aria-labelledby={`hasil-${s.id}`} className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
@@ -189,7 +224,38 @@ function Result({ s, simple }: { s: PublicStatus; simple: boolean }) {
           <Icon name="home" size={20} className="text-primary" /> Tidak perlu antre di kelurahan. Petugas mengantar langsung ke rumah.
         </p>
       )}
-      {s.sanggah_aktif && <Badge tone="info" icon="report">Sanggah Anda sedang ditindaklanjuti Dinsos</Badge>}
+      {s.disputes.length > 0 && (
+        <section aria-label="Tindak lanjut sanggah" className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4">
+          <h3 className="flex items-center gap-2 text-title-md text-navy">
+            <Icon name="report" size={20} className="text-primary" />
+            Tindak lanjut sanggah ({s.disputes.length})
+          </h3>
+          <ul className="flex flex-col gap-2.5">
+            {s.disputes.map((d) => {
+              const ui = DISPUTE_STATUS_UI[d.status];
+              return (
+                <li key={d.id} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-mono-md text-navy">{d.id}</span>
+                    <Badge tone={ui.tone} icon={ui.icon}>{ui.label}</Badge>
+                  </div>
+                  <p className="text-body-md text-muted">
+                    {DISPUTE_CATEGORY_LABEL[d.category]} · Diperbarui {formatWaktuLengkap(d.updated_at)}
+                  </p>
+                  {d.response_note ? (
+                    <div className={`rounded-md p-3 ${d.status === "SELESAI" ? "bg-success-soft text-on-success-soft" : "bg-primary-soft text-on-primary-soft"}`}>
+                      <p className="text-label-sm">Tanggapan Dinas Sosial</p>
+                      <p className="mt-0.5 text-body-lg">{d.response_note}</p>
+                    </div>
+                  ) : (
+                    <p className="text-body-md text-muted">Laporan sedang diperiksa Dinas Sosial Kota Makassar.</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <SpeakButton text={speech} label="Bacakan status" className={simple ? "min-h-14 text-title-md" : ""} />

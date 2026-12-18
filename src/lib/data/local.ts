@@ -212,6 +212,9 @@ export class LocalDemoSource implements DataSource {
         const p = (await db.get("packages", d.package_id)) as Package | undefined;
         if (p) await this.put("packages", [{ ...p, sanggah_aktif: false }]);
       }
+    } else if (patch.status) {
+      const p = (await db.get("packages", d.package_id)) as Package | undefined;
+      if (p && !p.sanggah_aktif) await this.put("packages", [{ ...p, sanggah_aktif: true }]);
     }
     this.emit();
   }
@@ -234,13 +237,13 @@ export class LocalDemoSource implements DataSource {
     if ("code" in q) {
       const code = normalizePackageCode(q.code);
       const p = code ? this.snap.packages.find((x) => x.id === code) : undefined;
-      return p ? [toPublicStatus(p, this.snap.logs)] : [];
+      return p ? [toPublicStatus(p, this.snap.logs, this.snap.disputes)] : [];
     }
     const hash = await lookupKeyHash(q.last4, q.kelurahan, DEMO_SALT);
     return this.snap.packages
       .filter((p) => p.lookup_key_hash === hash)
       .slice(0, 3)
-      .map((p) => toPublicStatus(p, this.snap.logs));
+      .map((p) => toPublicStatus(p, this.snap.logs, this.snap.disputes));
   }
 
   async createDispute(req: NewDisputeRequest) {

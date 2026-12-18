@@ -65,12 +65,33 @@ describe("rantai serah terima", async () => {
   });
 
   it("proyeksi warga tidak membawa hash, koordinat, atau nama petugas", () => {
-    const pub = toPublicStatus(demo, seed.logs);
+    const pub = toPublicStatus(demo, seed.logs, seed.disputes);
     const json = JSON.stringify(pub);
     expect(json).not.toContain(demo.lookup_key_hash);
     expect(json).not.toContain(demo.recipient_ref_hash);
     expect(json).not.toContain("Petugas");
     expect(json).not.toMatch(/"lat"|"lng"|"home"/);
+  });
+
+  it("proyeksi warga membawa status & tanggapan sanggah tanpa membocorkan uraian warga", () => {
+    const d = {
+      id: "SGH-TEST01",
+      package_id: demo.id,
+      kelurahan: demo.kelurahan,
+      category: "TIDAK_UTUH" as const,
+      description: "Uraian pribadi pelapor yang hanya untuk Admin Dinsos.",
+      has_photo: false,
+      status: "SELESAI" as const,
+      response_note: "Paket pengganti sudah diterima warga.",
+      created_at: NOW,
+      updated_at: NOW + 60_000,
+    };
+    const pub = toPublicStatus(demo, seed.logs, [d]);
+    expect(pub.disputes).toHaveLength(1);
+    expect(pub.disputes[0].id).toBe("SGH-TEST01");
+    expect(pub.disputes[0].status).toBe("SELESAI");
+    expect(pub.disputes[0].response_note).toBe("Paket pengganti sudah diterima warga.");
+    expect(JSON.stringify(pub)).not.toContain("Uraian pribadi pelapor");
   });
 });
 

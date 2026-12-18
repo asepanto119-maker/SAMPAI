@@ -196,6 +196,16 @@ export interface AppUser {
   kelurahan: string | null;
 }
 
+/** Proyeksi sanggah yang aman ditampilkan ke warga (tanpa isi uraian mentah) */
+export interface PublicDispute {
+  id: string;
+  category: DisputeCategory;
+  status: DisputeStatus;
+  response_note: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
 /** Proyeksi publik untuk warga: tanpa hash, tanpa koordinat, tanpa pemegang personal */
 export interface PublicStatus {
   id: string;
@@ -208,5 +218,6 @@ export interface PublicStatus {
   priority_home_delivery: boolean;
   next_visit: NextVisit | null;
   sanggah_aktif: boolean;
+  disputes: PublicDispute[];
   timeline: { event: LogEvent; to_stage: Stage; status_after: PackageStatus; timestamp: number }[];
 }
