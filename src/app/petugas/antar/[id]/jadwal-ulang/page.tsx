@@ -24,7 +24,7 @@ const SESSIONS: { v: VisitSession; label: string }[] = [
 
 export default function JadwalUlangPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { user, pkgById, load, reschedule, mode, now } = useAppData();
+  const { user, pkgById, load, reschedule, mode, now, status } = useAppData();
   const pkg = pkgById.get(decodeURIComponent(id));
   const [reason, setReason] = useState(REASONS[0]);
   const [session, setSession] = useState<VisitSession>("PAGI");
@@ -34,7 +34,7 @@ export default function JadwalUlangPage({ params }: { params: Promise<{ id: stri
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ queued: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loc = useLocation(pkg?.home ?? null, mode === "server");
+  const loc = useLocation(pkg?.home ?? null, mode === "server" && !status?.quick_login);
   const chosenDate = date ?? dates[0];
 
   if (load !== "ready") return <LoadingState what="data paket" />;

@@ -24,6 +24,10 @@ export class ServerSource implements DataSource {
   private timer: ReturnType<typeof setInterval> | null = null;
   private userKey: string | null = null;
   private syncing: Promise<void> | null = null;
+  private onVisible = () => {
+    // Tab kembali terlihat: ambil perubahan saat itu juga, tidak menunggu siklus berikutnya
+    if (document.visibilityState === "visible") void this.sync().catch(() => undefined);
+  };
 
   async start(user: AppUser | null) {
     const key = user ? `${user.uid}:${user.role}` : "publik";
@@ -37,11 +41,17 @@ export class ServerSource implements DataSource {
     this.timer = setInterval(() => {
       if (document.visibilityState === "visible") void this.sync().catch(() => undefined);
     }, POLL_MS);
+    document.addEventListener("visibilitychange", this.onVisible);
+    window.addEventListener("focus", this.onVisible);
   }
 
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", this.onVisible);
+      window.removeEventListener("focus", this.onVisible);
+    }
     this.userKey = null;
   }
 

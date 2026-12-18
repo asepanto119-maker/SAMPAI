@@ -1,6 +1,6 @@
 // Service worker SAMPAI: cache aset statis + halaman yang pernah dibuka,
 // agar PWA petugas tetap bisa dibuka saat sinyal lapangan terputus.
-const VERSION = "sampai-v1";
+const VERSION = "sampai-v2";
 const SHELL = ["/petugas", "/petugas/riwayat", "/warga", "/icons/icon-192.png", "/logo-mark.png"];
 
 self.addEventListener("install", (event) => {
@@ -21,8 +21,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  // Aset statis ber-hash: cache dulu
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/sim/")) {
+  // Aset statis ber-hash: cache dulu. Berkas tanpa hash (mis. chunk mode pengembangan) tidak di-cache
+  // agar versi lama tidak tersaji setelah kode berubah.
+  const hashed = /[.-][0-9a-f]{8,}\./i.test(url.pathname) || /\/_next\/static\/(media|css)\//.test(url.pathname);
+  if ((url.pathname.startsWith("/_next/static/") && hashed) || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/sim/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

@@ -103,3 +103,10 @@ Leaflet + tile OpenStreetMap sebagai bawaan (tanpa billing; tile CARTO kini memi
 - axe-core di halaman Dinsos (ringkasan, kejanggalan, terlambat, sanggah): temuan kontras sudah diperbaiki.
 
 **Belum terverifikasi:** mode Firebase dan Gemini (menunggu .env.local), pemindaian QR dengan kamera sungguhan, axe-core pada halaman Petugas yang perlu login.
+
+## Hasil verifikasi mode MySQL (18 Des 2026)
+
+- 31 uji API lulus terhadap MySQL lokal (Laragon MySQL 8.0.30): urutan serah terima, penolakan transisi tidak sah (lompat tahap, kelurahan lain, wajah tidak cocok), token palsu/tanpa token, peran tanpa wewenang, login kata sandi, foto bukti hanya Dinsos dan tercatat di log akses oleh server, cek status warga (kode & 4 digit) tanpa hash/koordinat, sanggah warga, trigger menolak UPDATE/DELETE log, skema tanpa kolom NIK.
+- Browser: serah terima gudang dan bukti terima agen lewat UI; dashboard Dinsos di tab lain berubah dalam 5 detik dan mengumumkan lewat aria-live.
+- Gemini (gemini-3.5-flash-lite): pemeriksaan foto di server menandai foto yang bukan bukti serah terima; ringkasan kejanggalan, ringkasan laporan, dan asisten dengan function calling berjalan.
+- Perbaikan dari pengujian: service worker tidak lagi meng-cache chunk tanpa hash (sebelumnya menyajikan kode lama), sinkronisasi langsung saat tab kembali terlihat, pengumuman hanya untuk bukti terima setelah dashboard dibuka, coba ulang Gemini untuk galat sementara, lokasi simulasi bawaan di lingkungan demo.

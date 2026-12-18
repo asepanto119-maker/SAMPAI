@@ -49,7 +49,9 @@ Data utama disimpan di **MySQL 8** (atau MariaDB 10.6+). Peramban tidak pernah t
 3. `npm run db:setup` membuat database `sampai`, semua tabel, trigger append-only, akun demo per peran (email `<uid>@sampai.test`, misalnya `agen.mangasa.01@sampai.test`, kata sandi `DEMO_PASSWORD`), dan 2.000 paket simulasi. `-- --reset` membuat ulang dari awal.
 4. `npm run dev`. Halaman awal menampilkan pilihan sumber data **Server MySQL** atau **Mode Demo lokal**, sehingga Mode Demo tetap tersedia sebagai cadangan saat pitching.
 
-Tanpa `GEMINI_API_KEY`, fitur AI memakai aturan cadangan dan diberi label "mode tanpa Gemini".
+Tanpa `GEMINI_API_KEY`, fitur AI memakai aturan cadangan dan diberi label "mode tanpa Gemini". Model bawaan `gemini-3.5-flash-lite` (model 2.5 tidak tersedia untuk akun AI Studio baru).
+
+Selama `DEMO_QUICK_LOGIN=1`, lokasi serah terima memakai lokasi simulasi di dekat titik tujuan (presentasi biasanya tidak dilakukan di Makassar); petugas tetap bisa beralih ke GPS perangkat. Bila `DEMO_QUICK_LOGIN` dimatikan, GPS perangkat menjadi bawaan.
 
 ### Deploy
 

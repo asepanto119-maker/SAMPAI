@@ -361,6 +361,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch {
         /* tetap pakai ringkasan aturan */
       }
+      // Gemini aktif tapi sedang gagal: jangan simpan ringkasan cadangan permanen, coba lagi saat dibuka berikutnya
+      if (sourceTag === "aturan" && status?.gemini) return;
       await src.saveAnomalyRecord(toRecord(a, { ai_summary: summary, ai_source: sourceTag }));
     },
     publicLookup: async (q) => {

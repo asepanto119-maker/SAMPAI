@@ -28,7 +28,7 @@ type Result = { kind: "ok"; text: string; queued: boolean } | { kind: "error"; t
 
 function Scan() {
   const app = useAppData();
-  const { user, pkgById, load, handover, mode } = app;
+  const { user, pkgById, load, handover, mode, status } = app;
   const params = useSearchParams();
   const [code, setCode] = useState<string | null>(() => normalizePackageCode(params.get("kode") ?? ""));
   const [manual, setManual] = useState(params.get("kode") ?? "");
@@ -50,7 +50,7 @@ function Scan() {
     const k = kelurahanByName(pkg?.kelurahan ?? user.kelurahan ?? "");
     return k?.office ?? null;
   }, [user, pkg]);
-  const loc = useLocation(simTarget, mode === "server");
+  const loc = useLocation(simTarget, mode === "server" && !status?.quick_login);
 
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 15_000);

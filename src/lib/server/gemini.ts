@@ -24,12 +24,20 @@ const TIMEOUT_MS = 20_000;
 export async function generate(params: Omit<GenerateContentParameters, "model">): Promise<GenerateContentResponse> {
   let lastErr: unknown = null;
   for (const model of MODELS) {
-    try {
-      return await ai().models.generateContent({ ...params, model, config: { ...params.config, abortSignal: AbortSignal.timeout(TIMEOUT_MS) } });
-    } catch (e) {
-      lastErr = e;
-      const msg = String((e as Error)?.message ?? e);
-      if (!/not found|404|no longer available|not supported|unsupported/i.test(msg)) throw e;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await ai().models.generateContent({ ...params, model, config: { ...params.config, abortSignal: AbortSignal.timeout(TIMEOUT_MS) } });
+      } catch (e) {
+        lastErr = e;
+        const msg = String((e as Error)?.message ?? e);
+        // Gangguan sementara (kuota per menit, server sibuk, batas waktu): coba sekali lagi
+        if (attempt === 0 && /429|RESOURCE_EXHAUSTED|500|502|503|UNAVAILABLE|overloaded|timeout|aborted/i.test(msg)) {
+          await new Promise((r) => setTimeout(r, 1_500));
+          continue;
+        }
+        if (/not found|404|no longer available|not supported|unsupported/i.test(msg)) break; // coba model berikutnya
+        throw e;
+      }
     }
   }
   throw lastErr;

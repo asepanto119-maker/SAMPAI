@@ -41,9 +41,13 @@ export default function RingkasanPage() {
   const [live, setLive] = useState("");
   const [flash, setFlash] = useState(false);
   const prevDelivered = useRef<number | null>(null);
+  const openedAt = useRef(Date.now());
   useEffect(() => {
-    if (prevDelivered.current !== null && kpi.delivered > prevDelivered.current) {
-      const latest = [...snapshot.packages].filter((p) => p.status === "DITERIMA_WARGA").sort((a, b) => (b.delivery_proof?.timestamp ?? 0) - (a.delivery_proof?.timestamp ?? 0))[0];
+    // Hanya umumkan bukti terima yang terjadi setelah dashboard dibuka, bukan data awal yang baru dimuat
+    if (snapshot.packages.length === 0) return;
+    const latest = [...snapshot.packages].filter((p) => p.status === "DITERIMA_WARGA").sort((a, b) => (b.delivery_proof?.timestamp ?? 0) - (a.delivery_proof?.timestamp ?? 0))[0];
+    const isNew = (latest?.delivery_proof?.timestamp ?? 0) >= openedAt.current - 10_000;
+    if (prevDelivered.current !== null && kpi.delivered > prevDelivered.current && isNew) {
       setLive(`Paket ${latest?.id ?? ""} diterima warga pukul ${formatWita(latest?.delivery_proof?.timestamp ?? Date.now())}. Tersalurkan kini ${formatPersen(kpi.delivered, kpi.total)}.`);
       setFlash(true);
       const t = setTimeout(() => setFlash(false), 2500);

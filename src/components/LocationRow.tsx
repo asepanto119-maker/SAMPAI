@@ -16,7 +16,7 @@ export function LocationRow({ loc }: { loc: ReturnType<typeof useLocation> }) {
               <p className="font-mono text-mono-md">{formatKoordinat(loc.point.lat, loc.point.lng)}</p>
               <p className="text-body-md text-muted">
                 {loc.source === "simulasi"
-                  ? "Lokasi simulasi di dekat titik tujuan (Mode Demo)"
+                  ? "Lokasi simulasi di dekat titik tujuan (lingkungan demo)"
                   : `GPS perangkat${loc.point.accuracy_m ? ` · akurasi ${loc.point.accuracy_m} m` : ""}`}
               </p>
             </>

@@ -18,7 +18,7 @@ type Face = { state: "belum" } | { state: "memeriksa" } | { state: "cocok"; scor
 export default function BuktiTerimaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const app = useAppData();
-  const { user, pkgById, load, deliver, mode } = app;
+  const { user, pkgById, load, deliver, mode, status } = app;
   const pkg = pkgById.get(decodeURIComponent(id));
   const [face, setFace] = useState<Face>({ state: "belum" });
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
@@ -26,7 +26,7 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ queued: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loc = useLocation(pkg?.home ?? null, mode === "server");
+  const loc = useLocation(pkg?.home ?? null, mode === "server" && !status?.quick_login);
 
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 15_000);
