@@ -128,6 +128,16 @@ CREATE TABLE IF NOT EXISTS disputes (
   INDEX idx_disp_seq (seq)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS dispute_messages (
+  id VARCHAR(40) PRIMARY KEY,
+  dispute_id VARCHAR(16) NOT NULL,
+  sender VARCHAR(16) NOT NULL,
+  status_after VARCHAR(12) NULL,
+  note TEXT NOT NULL,
+  created_at BIGINT NOT NULL,
+  INDEX idx_dmsg_disp (dispute_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Log akses data sensitif oleh Admin Dinsos: hanya boleh ditambah
 CREATE TABLE IF NOT EXISTS access_logs (
   id VARCHAR(40) PRIMARY KEY,

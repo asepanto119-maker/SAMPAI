@@ -19,9 +19,12 @@ type Face = { state: "belum" } | { state: "memeriksa" } | { state: "cocok"; scor
 export default function BuktiTerimaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const app = useAppData();
-  const { user, pkgById, locById, load, deliver, mode, status } = app;
+  const { user, pkgById, locById, anomalies, load, deliver, mode, status } = app;
   const pkg = pkgById.get(decodeURIComponent(id));
   const home = pkg ? locById.get(pkg.id) : undefined;
+  const openAnom = pkg ? anomalies.find((a) => a.status !== "RESOLVED" && a.affected_package_ids.includes(pkg.id)) : undefined;
+  const lastFollowUp = openAnom?.history.slice().reverse().find((h) => h.action === "VERIFIKASI_ULANG" || h.action === "ESKALASI");
+  const isReverify = Boolean(pkg && pkg.status === "DITERIMA_WARGA" && pkg.has_anomaly);
   const [face, setFace] = useState<Face>({ state: "belum" });
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [clock, setClock] = useState(() => Date.now());
@@ -129,6 +132,23 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
         </ErrorState>
       ) : (
         <>
+          {isReverify && (
+            <div role="alert" className="flex items-start gap-3 rounded-lg border border-danger bg-danger-soft p-4 text-on-danger-soft">
+              <Icon name="warning" size={24} className="mt-0.5 shrink-0" />
+              <div className="flex flex-col gap-1">
+                <p className="text-label-lg">
+                  {openAnom?.status === "ESCALATED"
+                    ? "Paket ini dieskalasi ke audit lapangan oleh Dinsos"
+                    : openAnom?.status === "INVESTIGATING"
+                      ? "Dinas Sosial meminta verifikasi ulang bukti terima"
+                      : "Foto bukti terima sebelumnya ditandai meragukan"}
+                </p>
+                {lastFollowUp?.note && <p className="text-body-md">Catatan Dinsos: {lastFollowUp.note}</p>}
+                {pkg.delivery_proof?.ai_note && <p className="text-body-md">Pemeriksaan foto: {pkg.delivery_proof.ai_note}</p>}
+                <p className="text-body-md">Pastikan foto baru menampilkan paket bansos secara jelas bersama penerima atau di depan rumah.</p>
+              </div>
+            </div>
+          )}
           <section aria-labelledby="langkah" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4">
             <h2 id="langkah" className="sr-only">Langkah bukti terima</h2>
 
@@ -182,7 +202,7 @@ export default function BuktiTerimaPage({ params }: { params: Promise<{ id: stri
           <div className="flex flex-col gap-2">
             {error && <ErrorState title="Bukti terima gagal dikirim">{error}</ErrorState>}
             <Button size="lg" block icon="send" onClick={submit} disabled={busy || missing.length > 0}>
-              {busy ? "Mengirim…" : "Kirim bukti terima"}
+              {busy ? "Mengirim…" : allowed.plan.action}
             </Button>
             {missing.length > 0 && <p className="text-body-md text-muted">Belum lengkap: {missing.join(", ")}.</p>}
           </div>

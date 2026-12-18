@@ -156,6 +156,14 @@ export type Anomaly = DetectedAnomaly & {
 export type DisputeCategory = "BELUM_DITERIMA" | "TIDAK_UTUH" | "LAINNYA";
 export type DisputeStatus = "BARU" | "DIPROSES" | "SELESAI";
 
+export interface DisputeMessage {
+  id: string;
+  sender: "WARGA" | "DINSOS";
+  status_after: DisputeStatus | null;
+  note: string;
+  created_at: number;
+}
+
 export interface Dispute {
   id: string; // SGH-XXXXXX
   package_id: string;
@@ -165,6 +173,7 @@ export interface Dispute {
   has_photo: boolean;
   status: DisputeStatus;
   response_note: string | null;
+  messages?: DisputeMessage[];
   created_at: number;
   updated_at: number;
 }
@@ -229,6 +238,7 @@ export interface PublicDispute {
   category: DisputeCategory;
   status: DisputeStatus;
   response_note: string | null;
+  messages: DisputeMessage[];
   created_at: number;
   updated_at: number;
 }

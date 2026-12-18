@@ -6,13 +6,13 @@ import { db, nextSeq, tx, currentSeq } from "./db";
 import { actionPhoto, buildFromAction, clampActionTime, type PackageAction, type RecipientRequest } from "../domain/actions";
 import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
 import { lookupKeyHash } from "../domain/hash";
-import { newId, normalizePackageCode } from "../domain/codes";
+import { newId, normalizePackageCode, normalizeTicketCode } from "../domain/codes";
 import { kelurahanByName } from "../seed/kelurahan";
 import { canSeeLocation, sanitizeLocationInput, verifyByProof } from "../domain/location";
 import type {
-  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus, RecipientLocation, Role,
+  AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package, PublicStatus, RecipientLocation, Role,
 } from "../domain/types";
-import type { Snapshot, NewDisputeRequest } from "../data/source";
+import type { Snapshot, NewDisputeRequest, FollowUpDisputeRequest } from "../data/source";
 
 /* ---------------- Pemetaan baris <-> objek ---------------- */
 
@@ -80,7 +80,9 @@ function rowToAnomaly(r: Row): AnomalyRecord {
 }
 
 export function disputeToRow(d: Dispute, seq: number) {
-  return { ...d, has_photo: d.has_photo ? 1 : 0, seq };
+  const { messages: _m, ...rest } = d;
+  void _m;
+  return { ...rest, has_photo: d.has_photo ? 1 : 0, seq };
 }
 
 function rowToDispute(r: Row): Dispute {
@@ -103,6 +105,48 @@ function rowToLocation(r: Row): RecipientLocation {
     lokasi_diverifikasi: bool(r.lokasi_diverifikasi), diperbarui_oleh: String(r.diperbarui_oleh),
     diperbarui_pada: Number(r.diperbarui_pada), simulasi: bool(r.simulasi),
   };
+}
+
+let disputeMessagesReady = false;
+async function ensureDisputeMessagesTable() {
+  if (disputeMessagesReady) return;
+  await db().query(`
+    CREATE TABLE IF NOT EXISTS dispute_messages (
+      id VARCHAR(40) PRIMARY KEY,
+      dispute_id VARCHAR(16) NOT NULL,
+      sender VARCHAR(16) NOT NULL,
+      status_after VARCHAR(12) NULL,
+      note TEXT NOT NULL,
+      created_at BIGINT NOT NULL,
+      INDEX idx_dmsg_disp (dispute_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
+  disputeMessagesReady = true;
+}
+
+function rowToDisputeMessage(r: Row): DisputeMessage {
+  return {
+    id: String(r.id),
+    sender: r.sender === "WARGA" ? "WARGA" : "DINSOS",
+    status_after: (r.status_after as Dispute["status"]) ?? null,
+    note: String(r.note),
+    created_at: Number(r.created_at),
+  };
+}
+
+async function attachDisputeMessages(disputes: Dispute[]): Promise<Dispute[]> {
+  if (!disputes.length) return disputes;
+  await ensureDisputeMessagesTable();
+  const ids = disputes.map((d) => d.id);
+  const [rows] = await db().query<Row[]>("SELECT * FROM dispute_messages WHERE dispute_id IN (?) ORDER BY created_at ASC", [ids]);
+  const byId = new Map<string, DisputeMessage[]>();
+  for (const r of rows) {
+    const did = String(r.dispute_id);
+    const list = byId.get(did) ?? [];
+    list.push(rowToDisputeMessage(r));
+    byId.set(did, list);
+  }
+  return disputes.map((d) => ({ ...d, messages: byId.get(d.id) ?? [] }));
 }
 
 function rowToAccess(r: Row): AccessLog {
@@ -139,8 +183,18 @@ export async function snapshotSince(user: AppUser, since: number): Promise<{ ver
       ? await q("SELECT * FROM handover_logs WHERE seq > ? ORDER BY `timestamp`", [since])
       : await q("SELECT * FROM handover_logs WHERE seq > ? AND actor_uid = ? ORDER BY `timestamp`", [since, user.uid])
   ).map(rowToLog);
-  const anomalyRecords = dinsos ? (await q("SELECT * FROM anomalies WHERE seq > ?", [since])).map(rowToAnomaly) : [];
-  const disputes = dinsos ? (await q("SELECT * FROM disputes WHERE seq > ? ORDER BY created_at DESC", [since])).map(rowToDispute) : [];
+  const anomalyRecords = dinsos
+    ? (await q("SELECT * FROM anomalies WHERE seq > ?", [since])).map(rowToAnomaly)
+    : user.role === "agen_perlinsos" || user.role === "petugas_kelurahan"
+      ? (
+          await q(
+            user.kelurahan ? "SELECT * FROM anomalies WHERE seq > ? AND kelurahan = ?" : "SELECT * FROM anomalies WHERE seq > ?",
+            user.kelurahan ? [since, user.kelurahan] : [since],
+          )
+        ).map(rowToAnomaly)
+      : [];
+  const rawDisputes = dinsos ? (await q("SELECT * FROM disputes WHERE seq > ? ORDER BY created_at DESC", [since])).map(rowToDispute) : [];
+  const disputes = rawDisputes.length ? await attachDisputeMessages(rawDisputes) : [];
   const accessLogs = dinsos ? (await q("SELECT * FROM access_logs WHERE seq > ? ORDER BY `at` DESC LIMIT 300", [since])).map(rowToAccess) : [];
   const locations = await locationsFor(user, since);
   // Lokasi rumah adalah data pribadi: pengiriman awal ke perangkat dicatat di log akses.
@@ -247,13 +301,33 @@ export async function saveAnomaly(rec: AnomalyRecord) {
 }
 
 export async function updateDispute(id: string, patch: { status?: Dispute["status"]; response_note?: string | null }) {
+  await ensureDisputeMessagesTable();
   await tx(async (c) => {
     const [rows] = await c.query<Row[]>("SELECT * FROM disputes WHERE id = ? FOR UPDATE", [id]);
     if (!rows[0]) return;
     const d = rowToDispute(rows[0]);
     const seq = await nextSeq(c);
-    const next: Dispute = { ...d, ...(patch.status ? { status: patch.status } : {}), ...(patch.response_note !== undefined ? { response_note: patch.response_note } : {}), updated_at: Date.now() };
+    const now = Date.now();
+    const next: Dispute = { ...d, ...(patch.status ? { status: patch.status } : {}), ...(patch.response_note !== undefined ? { response_note: patch.response_note } : {}), updated_at: now };
     await c.query("UPDATE disputes SET status = ?, response_note = ?, updated_at = ?, seq = ? WHERE id = ?", [next.status, next.response_note, next.updated_at, seq, id]);
+    const trimmedNote = patch.response_note?.trim() ?? "";
+    if (trimmedNote || (patch.status && patch.status !== d.status)) {
+      const msgNote =
+        trimmedNote ||
+        (next.status === "DIPROSES"
+          ? "Laporan mulai diproses Dinas Sosial."
+          : next.status === "SELESAI"
+            ? "Sanggah ditandai selesai."
+            : "Status sanggah diperbarui.");
+      await c.query("INSERT INTO dispute_messages SET ?", [{
+        id: newId("dmsg"),
+        dispute_id: id,
+        sender: "DINSOS",
+        status_after: next.status,
+        note: msgNote,
+        created_at: now,
+      }]);
+    }
     if (next.status === "SELESAI") {
       const [open] = await c.query<Row[]>("SELECT COUNT(*) AS n FROM disputes WHERE package_id = ? AND id <> ? AND status <> 'SELESAI'", [d.package_id, id]);
       if (Number(open[0].n) === 0) await c.query("UPDATE packages SET sanggah_aktif = 0, seq = ? WHERE id = ?", [seq, d.package_id]);
@@ -292,14 +366,21 @@ async function project(pkgs: Package[]): Promise<PublicStatus[]> {
     db().query<Row[]>("SELECT * FROM disputes WHERE package_id IN (?) ORDER BY created_at DESC", [ids]),
   ]);
   const logs = logRows.map(rowToLog);
-  const disputes = disputeRows.map(rowToDispute);
+  const disputes = await attachDisputeMessages(disputeRows.map(rowToDispute));
   return pkgs.map((p) => toPublicStatus(p, logs, disputes));
 }
 
 export async function publicByCode(code: string): Promise<PublicStatus[]> {
-  const c = normalizePackageCode(code);
-  if (!c) return [];
-  const [rows] = await db().query<Row[]>("SELECT * FROM packages WHERE id = ?", [c]);
+  const pkgCode = normalizePackageCode(code);
+  if (pkgCode) {
+    const [rows] = await db().query<Row[]>("SELECT * FROM packages WHERE id = ?", [pkgCode]);
+    return project(rows.map(rowToPackage));
+  }
+  const ticketCode = normalizeTicketCode(code);
+  if (!ticketCode) return [];
+  const [dRows] = await db().query<Row[]>("SELECT package_id FROM disputes WHERE id = ?", [ticketCode]);
+  if (!dRows[0]) return [];
+  const [rows] = await db().query<Row[]>("SELECT * FROM packages WHERE id = ?", [String(dRows[0].package_id)]);
   return project(rows.map(rowToPackage));
 }
 
@@ -322,6 +403,35 @@ export async function createDisputePublic(req: NewDisputeRequest): Promise<{ ok:
     await c.query("UPDATE packages SET sanggah_aktif = 1, seq = ? WHERE id = ?", [seq, code]);
     if (req.photo_data_url) await c.query("INSERT INTO photos SET ?", [{ id: `dispute:${d.id}`, data_url: req.photo_data_url, uploader_uid: null, created_at: d.created_at }]);
     return { ok: true as const, ticket: d.id };
+  });
+}
+
+export async function followUpDisputePublic(req: FollowUpDisputeRequest): Promise<{ ok: true } | { ok: false; reason: string; status: number }> {
+  const pkgCode = normalizePackageCode(req.package_id);
+  const ticketCode = normalizeTicketCode(req.dispute_id);
+  const note = req.note.trim().slice(0, 400);
+  if (!pkgCode || !ticketCode) return { ok: false, reason: "Kode paket atau nomor tiket tidak valid.", status: 400 };
+  if (note.length < 5) return { ok: false, reason: "Tulis keterangan minimal 5 karakter.", status: 400 };
+  await ensureDisputeMessagesTable();
+  return tx(async (c) => {
+    const [rows] = await c.query<Row[]>("SELECT * FROM disputes WHERE id = ? FOR UPDATE", [ticketCode]);
+    if (!rows[0]) return { ok: false as const, reason: "Tiket sanggah tidak ditemukan.", status: 404 };
+    const d = rowToDispute(rows[0]);
+    if (d.package_id !== pkgCode) return { ok: false as const, reason: "Tiket tidak cocok dengan kode paket.", status: 400 };
+    const now = Date.now();
+    const seq = await nextSeq(c);
+    const nextStatus: Dispute["status"] = d.status === "SELESAI" ? "DIPROSES" : d.status;
+    await c.query("INSERT INTO dispute_messages SET ?", [{
+      id: newId("dmsg"),
+      dispute_id: ticketCode,
+      sender: "WARGA",
+      status_after: nextStatus !== d.status ? nextStatus : null,
+      note,
+      created_at: now,
+    }]);
+    await c.query("UPDATE disputes SET status = ?, updated_at = ?, seq = ? WHERE id = ?", [nextStatus, now, seq, ticketCode]);
+    await c.query("UPDATE packages SET sanggah_aktif = 1, seq = ? WHERE id = ?", [seq, pkgCode]);
+    return { ok: true as const };
   });
 }
 

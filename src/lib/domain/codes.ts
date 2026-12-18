@@ -25,6 +25,13 @@ export function normalizePackageCode(input: string): string | null {
   return m ? `PKT-${m[1]}-${m[2]}` : null;
 }
 
+/** Menormalkan nomor tiket sanggah: "sgh ab12cd", "SGHAB12CD" → "SGH-AB12CD" */
+export function normalizeTicketCode(input: string): string | null {
+  const s = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const m = s.match(/^SGH([A-Z0-9]{6})$/);
+  return m ? `SGH-${m[1]}` : null;
+}
+
 export const PACKAGE_CODE_RE = /PKT[-\s]?[A-Z0-9]{4}[-\s]?[A-Z0-9]{2}/i;
 
 export function newId(prefix: string, rand: Rand = Math.random): string {

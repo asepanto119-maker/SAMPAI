@@ -157,14 +157,26 @@ function PackageSection({ title, hint, list, now, empty }: { title: string; hint
 type Filter = "semua" | "prioritas" | "terlambat";
 
 function AgenHome({ user }: { user: AppUser }) {
-  const { snapshot, now } = useAppData();
+  const { snapshot, anomalies, now } = useAppData();
   const [filter, setFilter] = useState<Filter>("semua");
+  const [showAllReverify, setShowAllReverify] = useState(false);
   const today = witaDateKey(now);
 
   const held = snapshot.packages.filter((p) => p.current_holder_uid === user.uid);
+  const reverify = useMemo(() => {
+    const openAnom = anomalies.filter((a) => a.status !== "RESOLVED");
+    return held
+      .filter((p) => p.status === "DITERIMA_WARGA" && p.has_anomaly)
+      .map((p) => {
+        const anom = openAnom.find((a) => a.affected_package_ids.includes(p.id));
+        const lastFollowUp = anom?.history.slice().reverse().find((h) => h.action === "VERIFIKASI_ULANG" || h.action === "ESKALASI");
+        return { pkg: p, anom, lastFollowUp };
+      })
+      .sort((a, b) => (b.lastFollowUp?.at ?? b.pkg.last_updated_at) - (a.lastFollowUp?.at ?? a.pkg.last_updated_at));
+  }, [held, anomalies]);
   const active = held.filter((p) => p.status === "DALAM_PENGANTARAN" || (p.status === "DIJADWALKAN_ULANG" && p.next_visit && p.next_visit.date <= today));
   const later = held.filter((p) => p.status === "DIJADWALKAN_ULANG" && !(p.next_visit && p.next_visit.date <= today));
-  const doneToday = held.filter((p) => p.status === "DITERIMA_WARGA" && witaDateKey(p.delivery_proof?.timestamp ?? 0) === today);
+  const doneToday = held.filter((p) => p.status === "DITERIMA_WARGA" && !p.has_anomaly && witaDateKey(p.delivery_proof?.timestamp ?? 0) === today);
 
   // Prioritas lansia/disabilitas selalu di atas, lalu yang terlambat, lalu yang paling lama dipegang.
   const sorted = [...active].sort((a, b) => {
@@ -190,6 +202,76 @@ function AgenHome({ user }: { user: AppUser }) {
         </div>
       </section>
       <ScanCta />
+
+      {reverify.length > 0 && (() => {
+        const previewLimit = 2;
+        const visibleReverify = showAllReverify ? reverify : reverify.slice(0, previewLimit);
+        const hiddenCount = reverify.length - visibleReverify.length;
+        return (
+          <section aria-labelledby="verifikasi-ulang" className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="verifikasi-ulang" className="flex items-center gap-2 text-title-md text-danger-strong">
+                <Icon name="warning" size={20} /> Perlu verifikasi ulang ({formatAngka(reverify.length)})
+              </h2>
+              {reverify.length > previewLimit && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllReverify((v) => !v)}
+                  aria-expanded={showAllReverify}
+                  className="text-label-md text-danger-strong underline underline-offset-2"
+                >
+                  {showAllReverify ? "Ringkas" : "Lihat semua"}
+                </button>
+              )}
+            </div>
+            <ul className="flex flex-col gap-3">
+              {visibleReverify.map(({ pkg: p, anom, lastFollowUp }) => {
+                const badgeLabel =
+                  anom?.status === "ESCALATED"
+                    ? "Audit lapangan"
+                    : anom?.status === "INVESTIGATING"
+                      ? "Diminta verifikasi ulang Dinsos"
+                      : "Foto bukti meragukan";
+                const reasonText = lastFollowUp?.note
+                  ? `Catatan Dinsos: ${lastFollowUp.note}`
+                  : p.delivery_proof?.ai_note
+                    ? `Pemeriksaan foto: ${p.delivery_proof.ai_note}`
+                    : anom?.rule_summary ?? "Ambil ulang foto bukti terima dengan paket bansos terlihat jelas.";
+                return (
+                  <li key={p.id} className="rounded-lg border border-danger bg-danger-soft/40 p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <PackageCode code={p.id} size="lg" />
+                      <Badge tone="danger" icon="warning">{badgeLabel}</Badge>
+                    </div>
+                    <p className="mt-2 text-title-md">{p.recipient_masked_name.replace(/\(RT (\d+)\)/, `(${p.rt_rw})`)}</p>
+                    <p className="mt-1 text-body-md text-on-danger-soft">{reasonText}</p>
+                    <div className="mt-3">
+                      <ButtonLink href={`/petugas/antar/${p.id}`} size="lg" icon="photo_camera" block>
+                        Kirim ulang bukti
+                      </ButtonLink>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {reverify.length > previewLimit && (
+              <button
+                type="button"
+                onClick={() => setShowAllReverify((v) => !v)}
+                aria-expanded={showAllReverify}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-danger/40 bg-surface px-4 text-label-lg text-danger-strong hover:bg-danger-soft/30"
+              >
+                <Icon
+                  name="chevron_right"
+                  size={20}
+                  className={showAllReverify ? "-rotate-90 transition-transform" : "rotate-90 transition-transform"}
+                />
+                {showAllReverify ? "Tampilkan lebih sedikit" : `Lihat ${formatAngka(hiddenCount)} paket lainnya`}
+              </button>
+            )}
+          </section>
+        );
+      })()}
 
       <section aria-labelledby="daftar">
         <h2 id="daftar" className="text-title-md">Pengantaran</h2>

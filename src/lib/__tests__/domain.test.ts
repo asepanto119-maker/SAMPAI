@@ -3,10 +3,11 @@ import { generateSeed, DEMO_PACKAGE_ID } from "@/lib/seed/generate";
 import { KELURAHAN } from "@/lib/seed/kelurahan";
 import { demoUser } from "@/lib/seed/users";
 import { buildDelivery, buildHandover, buildReschedule, toPublicStatus } from "@/lib/domain/mutations";
+import { canDeliver, canReschedule } from "@/lib/domain/status";
 import { detectAnomalies, isDelayed } from "@/lib/domain/rules";
 import { formatPersen, formatWita, formatAngka, endOfWitaDay } from "@/lib/domain/format";
 import { maskName } from "@/lib/domain/mask";
-import { normalizePackageCode } from "@/lib/domain/codes";
+import { normalizePackageCode, normalizeTicketCode } from "@/lib/domain/codes";
 import { offsetM } from "@/lib/domain/geo";
 import type { Package } from "@/lib/domain/types";
 
@@ -138,10 +139,32 @@ describe("format & privasi", () => {
     expect(formatAngka(1712)).toBe("1.712");
     expect(endOfWitaDay("2026-12-18")).toBe(Date.UTC(2026, 11, 18, 15, 59, 59));
   });
-  it("nama tersamar & kode paket", () => {
+  it("nama tersamar, kode paket & tiket sanggah", () => {
     expect(maskName("siti aminah", "3")).toBe("S*** (RT 03)");
     expect(normalizePackageCode("pkt 7f3k 21")).toBe("PKT-7F3K-21");
     expect(normalizePackageCode("PKT7F3K21")).toBe("PKT-7F3K-21");
     expect(normalizePackageCode("12345")).toBeNull();
+    expect(normalizeTicketCode("sgh ab12cd")).toBe("SGH-AB12CD");
+    expect(normalizeTicketCode("SGHAB12CD")).toBe("SGH-AB12CD");
+    expect(normalizeTicketCode("PKT-7F3K-21")).toBeNull();
+  });
+});
+
+describe("verifikasi ulang bukti anomali", async () => {
+  const seed = await generateSeed({ total: 300, now: NOW, salt: "uji" });
+  const demo = seed.packages.find((p) => p.id === DEMO_PACKAGE_ID)!;
+
+  it("paket DITERIMA_WARGA dengan has_anomaly boleh kirim ulang bukti, tanpa anomali ditolak", () => {
+    const normal = { ...demo, status: "DITERIMA_WARGA", current_holder_uid: agen.uid, has_anomaly: false } as Package;
+    expect(canDeliver(normal, agen).ok).toBe(false);
+    const flagged = { ...normal, has_anomaly: true } as Package;
+    expect(canDeliver(flagged, agen).ok).toBe(true);
+    expect(canReschedule(flagged, agen).ok).toBe(false);
+    const rebuilt = buildDelivery(flagged, agen, { point: pt, face_verified: true, face_score: 0.94, has_photo: true }, NOW + 10_000);
+    expect(rebuilt.ok).toBe(true);
+    if (rebuilt.ok) {
+      expect(rebuilt.pkg.has_anomaly).toBe(false);
+      expect(rebuilt.log.note).toBe("Verifikasi ulang bukti terima");
+    }
   });
 });

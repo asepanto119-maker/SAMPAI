@@ -13,7 +13,7 @@ import { DEMO_USERS, demoEmail } from "../src/lib/seed/users";
 import { hashPassword } from "../src/lib/server/auth";
 import { disputeToRow, locationToRow, logToRow, packageToRow } from "../src/lib/server/repo";
 
-const TABLES = ["photos", "access_logs", "disputes", "anomalies", "handover_logs", "recipient_locations", "packages", "users", "meta"];
+const TABLES = ["photos", "access_logs", "dispute_messages", "disputes", "anomalies", "handover_logs", "recipient_locations", "packages", "users", "meta"];
 
 function fail(msg: string): never {
   console.error(`\n${msg}\n`);
