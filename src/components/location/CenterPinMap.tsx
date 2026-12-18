@@ -5,7 +5,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import "leaflet/dist/leaflet.css";
 import type { GeoPoint } from "@/lib/domain/types";
 import { distanceM } from "@/lib/domain/geo";
-import { GOOGLE_KEY, loadGoogle } from "@/lib/google-maps";
+import { loadGoogle, useGoogleMaps } from "@/lib/google-maps";
 
 export interface CenterPinMapHandle {
   /** Pindahkan peta (pin ikut ke tengah). Perpindahan ini tidak dihitung sebagai geseran petugas. */
@@ -28,7 +28,8 @@ export interface CenterPinMapProps {
  * sampai pin tepat di atas rumah. Google Maps bila kunci tersedia, selain itu Leaflet + OpenStreetMap.
  */
 export const CenterPinMap = forwardRef<CenterPinMapHandle, CenterPinMapProps>(function CenterPinMap(props, ref) {
-  return GOOGLE_KEY ? <GooglePinMap {...props} ref={ref} /> : <LeafletPinMap {...props} ref={ref} />;
+  const google = useGoogleMaps();
+  return google ? <GooglePinMap {...props} ref={ref} /> : <LeafletPinMap {...props} ref={ref} />;
 });
 
 function Frame({ el, ready, failed, locked, label, className, engine }: { el: React.RefObject<HTMLDivElement | null>; ready: boolean; failed: boolean; locked: boolean; label: string; className: string; engine: string }) {
@@ -178,6 +179,8 @@ const GooglePinMap = forwardRef<CenterPinMapHandle, CenterPinMapProps>(function 
         });
         m.addListener("idle", () => {
           const c = m.getCenter();
+          // Kunci ditolak: Google mengosongkan peta sebelum komponen beralih ke Leaflet.
+          if (disposed || !c) return;
           const p = { lat: c.lat(), lng: c.lng() };
           const byUser = !programmatic.current;
           programmatic.current = false;
@@ -191,12 +194,15 @@ const GooglePinMap = forwardRef<CenterPinMapHandle, CenterPinMapProps>(function 
       .catch(() => setFailed(true));
     return () => {
       disposed = true;
+      const g = (window as any).google;
+      if (map.current && g?.maps?.event) g.maps.event.clearInstanceListeners(map.current);
+      map.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !map.current) return;
     map.current.setOptions({ gestureHandling: locked ? "none" : "greedy", keyboardShortcuts: !locked, zoomControl: !locked });
   }, [ready, locked]);
 

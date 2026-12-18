@@ -30,7 +30,7 @@ Buka http://localhost:3000. Tanpa konfigurasi apa pun aplikasi berjalan di **Mod
 | `npm run dev:hp` | Server pengembangan dengan HTTPS, untuk uji kamera dan GPS dari HP |
 | `npm run build && npm start` | Build produksi (service worker PWA aktif di mode ini) |
 | `npm run check` | Lint, typecheck, unit test, cek kata terlarang |
-| `npm run db:setup` | Buat database MySQL, tabel, trigger, akun demo, dan 2.000 paket simulasi (`-- --reset` untuk membuat ulang) |
+| `npm run db:setup` | Buat database MySQL, tabel, trigger, akun demo, dan 2.000 paket simulasi beserta lokasi rumah fiktif (`-- --reset` untuk membuat ulang; wajib sekali bila database dibuat sebelum fitur lokasi rumah) |
 
 ### Uji dari HP di jaringan yang sama
 
@@ -72,7 +72,9 @@ Vercel Hobby tetap bisa dipakai, tetapi butuh MySQL yang bisa diakses dari inter
 - **Lapisan data** `src/lib/data`: satu kontrak `DataSource` dengan dua implementasi, `LocalDemoSource` (IndexedDB + BroadcastChannel) dan `ServerSource` (Route Handler + MySQL, sinkronisasi bertahap tiap 3 detik memakai kolom `seq`). Aturan serah terima dipakai bersama di `src/lib/domain/actions.ts`, sehingga server menolak transisi yang tidak sah walau permintaan dikirim di luar aplikasi.
 - **Aturan domain** `src/lib/domain`: state machine status paket, terlambat lebih dari 24 jam per tahap, klaster GPS (minimal 5 paket, radius 15 m, 60 menit, kecuali posko), foto meragukan, lokasi jauh dari rumah, penyelesaian terlalu cepat.
 - **Route Handler** `src/app/api`: `ai/cek-foto` (Gemini multimodal), `ai/ringkas`, `ai/laporan`, `ai/chat` (function calling terbatas), `auth/*` (scrypt + token HMAC per tab), `data` (sinkronisasi), `paket/aksi`, `paket/cek-foto`, `paket`, `anomali`, `sanggah/[id]`, `akses`, `foto`, `warga/status`, `warga/sanggah`, `status`.
-- **Peta:** Leaflet + OpenStreetMap tanpa billing; otomatis memakai Google Maps bila `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` diisi.
+- **Peta:** Leaflet + OpenStreetMap tanpa billing; otomatis memakai Google Maps bila `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` diisi, dan kembali ke Leaflet sendiri bila Google gagal (kunci ditolak, kuota habis, skrip diblokir). Kunci Google perlu Maps JavaScript API, Places API (New), Geocoding API, dan Routes API, dibatasi per domain.
+- **Lokasi rumah penerima** (tabel `recipient_locations`): dipilih di Layar 17 (`/dinsos/penerima`) dengan peta pin tengah, GPS dengan akurasi, pencarian alamat (bila ada kunci Google), atau tombol panah. Pin di luar Kota Makassar atau lebih dari 1 km dari pusat kelurahan wajib dikonfirmasi; server memvalidasi ulang. Lokasi ditandai terverifikasi bila bukti terima diambil dalam 50 m dari pin.
+- **Rute antar** (`/petugas/rute`, khusus Agen Perlinsos): urutan nearest-neighbor dari posisi petugas, bisa diubah dengan tombol naik/turun, garis Routes API sepeda motor bila ada kunci Google (selain itu garis lurus), tautan Navigasi ke Google Maps per titik.
 - **Offline:** antrean IndexedDB untuk serah terima, bukti terima, dan jadwal ulang, dengan tombol "Sinkronkan sekarang" dan sakelar simulasi sinyal terputus. Service worker menyimpan halaman yang pernah dibuka.
 
 ## Pelindungan data pribadi
@@ -82,6 +84,7 @@ Vercel Hobby tetap bisa dipakai, tetapi butuh MySQL yang bisa diakses dari inter
 - Foto wajah tidak pernah diambil atau disimpan; hanya hasil verifikasi simulasi.
 - Akses berbasis peran di server: pelaku setiap serah terima diambil dari sesi login, bukan dari isi permintaan. Trigger MySQL menolak UPDATE dan DELETE pada `handover_logs` dan `access_logs`. Foto bukti hanya untuk Admin Dinsos, dan setiap pembukaan foto dicatat oleh server.
 - Setiap akses Admin Dinsos ke foto bukti, jejak paket, sanggah, dan laporan tercatat di Log akses data.
+- Lokasi rumah hanya dikirim server ke Admin Dinsos dan ke agen yang sedang memegang paketnya (sampai akhir hari paket diterima). Petugas gudang, petugas kelurahan, dan halaman warga tidak menerimanya. Peta ringkasan Dinsos membulatkan titik ke kotak ±200 m. Setiap pembukaan lokasi tercatat di Log akses data. GPS petugas hanya diambil saat halaman rute atau bukti terima dibuka.
 - Halaman privasi warga: `/warga/privasi`.
 
 ## Aksesibilitas

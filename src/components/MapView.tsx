@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { GeoPoint } from "@/lib/domain/types";
-import { GOOGLE_KEY, loadGoogle } from "@/lib/google-maps";
+import { loadGoogle, useGoogleMaps } from "@/lib/google-maps";
 
 export interface MapPoint extends GeoPoint {
   id: string;
@@ -37,7 +37,8 @@ export function MapView(props: {
   label: string;
   className?: string;
 }) {
-  return GOOGLE_KEY ? <GoogleMap {...props} /> : <LeafletMap {...props} />;
+  const google = useGoogleMaps();
+  return google ? <GoogleMap {...props} /> : <LeafletMap {...props} />;
 }
 
 function LeafletMap({ points, clusters, center, zoom = 12, onClusterClick, label, className = "" }: Parameters<typeof MapView>[0]) {

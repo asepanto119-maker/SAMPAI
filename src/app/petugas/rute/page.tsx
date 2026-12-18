@@ -221,6 +221,7 @@ function Rute() {
           start={start}
           stops={mapStops}
           path={useRoad ? road.path : straight}
+          roadPath={Boolean(useRoad)}
           label={`Peta rute antar: ${ordered.length} titik bernomor sesuai daftar di bawah. Daftar di bawah peta berisi informasi yang sama.`}
           className="h-[280px]"
         />

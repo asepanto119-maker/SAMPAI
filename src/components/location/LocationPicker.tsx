@@ -8,7 +8,7 @@ import { formatKoordinat } from "@/lib/domain/format";
 import {
   GPS_RAPIKAN_M, MAKASSAR_BOUNDS, SUMBER_LABEL, formatJarak, locationWarnings, round6, warningText, type LocationInput,
 } from "@/lib/domain/location";
-import { GOOGLE_KEY, googleLibrary } from "@/lib/google-maps";
+import { googleLibrary, googleUsable, useGoogleMaps } from "@/lib/google-maps";
 import { Button } from "@/components/ui/Button";
 import { Field, TextArea, TextInput } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -58,6 +58,7 @@ export function LocationPicker({
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const geocodeSeq = useRef(0);
   const locked = value !== null;
+  const google = useGoogleMaps();
   // Fokus keyboard dipindah ke bagian yang baru muncul agar tidak jatuh ke awal halaman.
   const summaryRef = useRef<HTMLElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
@@ -88,7 +89,7 @@ export function LocationPicker({
   const resolveAddress = useCallback((p: GeoPoint) => {
     if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
     const seq = ++geocodeSeq.current;
-    if (!GOOGLE_KEY) {
+    if (!googleUsable()) {
       const text = fallbackAlamat(p);
       setDraft((d) => ({ ...d, alamat: text }));
       setAnnounce(`Pin dipindah. ${text}.`);
@@ -203,12 +204,12 @@ export function LocationPicker({
     <fieldset className="flex flex-col gap-3" aria-describedby={ids.bantuan}>
       <legend className="text-label-lg">Lokasi rumah penerima</legend>
       <p id={ids.bantuan} className="text-body-md text-muted">
-        Geser peta sampai pin merah tepat di atas rumah. Bisa juga memakai GPS{GOOGLE_KEY ? ", mencari alamat," : ""} atau tombol panah saat peta aktif (+ dan − untuk memperbesar).
+        Geser peta sampai pin merah tepat di atas rumah. Bisa juga memakai GPS{google ? ", mencari alamat," : ""} atau tombol panah saat peta aktif (+ dan − untuk memperbesar).
       </p>
 
       {!locked && (
         <div className="flex flex-col gap-2">
-          {GOOGLE_KEY && <PlaceSearch onPick={(p, text) => { moveTo(p, "pencarian", null); setDraft((d) => ({ ...d, alamat: text })); }} />}
+          {google && <PlaceSearch onPick={(p, text) => { moveTo(p, "pencarian", null); setDraft((d) => ({ ...d, alamat: text })); }} />}
           <Button ref={gpsBtnRef} type="button" variant="secondary" icon="my_location" onClick={useMyLocation} disabled={gps.state === "mencari"}>
             {gps.state === "mencari" ? "Mencari lokasi…" : "Gunakan lokasi saya"}
           </Button>
@@ -239,7 +240,7 @@ export function LocationPicker({
 
       {!locked ? (
         <>
-          <Field label="Alamat" hint={GOOGLE_KEY ? "Terisi otomatis dari peta. Boleh diperbaiki." : "Tulis nama jalan dan nomor rumah bila diketahui."}>
+          <Field label="Alamat" hint={google ? "Terisi otomatis dari peta. Boleh diperbaiki." : "Tulis nama jalan dan nomor rumah bila diketahui."}>
             {(p) => (
               <TextArea
                 {...p}

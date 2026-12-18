@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { GeoPoint } from "@/lib/domain/types";
-import { GOOGLE_KEY, loadGoogle } from "@/lib/google-maps";
+import { loadGoogle, useGoogleMaps } from "@/lib/google-maps";
 
 export interface RouteStop extends GeoPoint {
   id: string;
@@ -18,6 +18,8 @@ interface Props {
   stops: RouteStop[];
   /** Garis yang digambar (jalur Routes API atau garis lurus antar titik) */
   path: GeoPoint[];
+  /** true bila path mengikuti jalan (Routes API); garis lurus digambar putus-putus */
+  roadPath?: boolean;
   label: string;
   className?: string;
 }
@@ -27,7 +29,8 @@ const C = { pending: "#1747c4", done: "#19875b", line: "#1e5bef", me: "#0b1d51" 
 
 /** Peta rute antar: penanda bernomor sesuai urutan daftar, posisi petugas, dan garis rute. */
 export function RouteMap(props: Props) {
-  return GOOGLE_KEY ? <GoogleRouteMap {...props} /> : <LeafletRouteMap {...props} />;
+  const google = useGoogleMaps();
+  return google ? <GoogleRouteMap {...props} /> : <LeafletRouteMap {...props} />;
 }
 
 function Shell({ el, ready, failed, label, className }: { el: React.RefObject<HTMLDivElement | null>; ready: boolean; failed: boolean; label: string; className: string }) {
@@ -50,7 +53,7 @@ function numberIcon(L: any, s: RouteStop) {
   });
 }
 
-function LeafletRouteMap({ start, stops, path, label, className = "" }: Props) {
+function LeafletRouteMap({ start, stops, path, roadPath = false, label, className = "" }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const L = useRef<any>(null);
@@ -90,7 +93,7 @@ function LeafletRouteMap({ start, stops, path, label, className = "" }: Props) {
     const leaflet = L.current;
     const g = layer.current;
     g.clearLayers();
-    if (path.length > 1) leaflet.polyline(path.map((p) => [p.lat, p.lng]), { color: C.line, weight: 4, opacity: 0.8, dashArray: GOOGLE_KEY ? undefined : "8 6" }).addTo(g);
+    if (path.length > 1) leaflet.polyline(path.map((p) => [p.lat, p.lng]), { color: C.line, weight: 4, opacity: 0.8, dashArray: roadPath ? undefined : "8 6" }).addTo(g);
     for (const s of stops) leaflet.marker([s.lat, s.lng], { icon: numberIcon(leaflet, s), title: s.label, alt: s.label, keyboard: false }).addTo(g);
     if (start) leaflet.circleMarker([start.lat, start.lng], { radius: 9, color: "#fff", weight: 3, fillColor: C.me, fillOpacity: 1 }).bindTooltip("Posisi Anda").addTo(g);
     if (!fitted.current) {
@@ -100,7 +103,7 @@ function LeafletRouteMap({ start, stops, path, label, className = "" }: Props) {
         fitted.current = true;
       }
     }
-  }, [ready, start, stops, path]);
+  }, [ready, start, stops, path, roadPath]);
 
   return <Shell el={el} ready={ready} failed={failed} label={label} className={className} />;
 }
