@@ -9,13 +9,13 @@ import { normalizePackageCode } from "@/lib/domain/codes";
 import { DISPUTE_CATEGORY_LABEL } from "@/lib/domain/mutations";
 import { publicTrail } from "@/lib/trail";
 import { useSederhana } from "@/lib/use-sederhana";
-import { KELURAHAN } from "@/lib/seed/kelurahan";
-import { DEMO_LAST4, DEMO_PACKAGE_ID } from "@/lib/seed/generate";
+import { DEMO_PACKAGE_ID } from "@/lib/seed/generate";
 import type { DisputeStatus, PublicStatus } from "@/lib/domain/types";
 import { CustodyTrail } from "@/components/CustodyTrail";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Field, Select, TextInput } from "@/components/ui/Field";
+import { Field, TextInput } from "@/components/ui/Field";
+import { QrScanPanel } from "@/components/QrScanPanel";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, SimBadge, StatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
@@ -34,15 +34,13 @@ function CekStatus() {
   const { publicLookup, mode, source } = useApp();
   const params = useSearchParams();
   const initialKode = params.get("kode") ?? "";
-  const [tab, setTab] = useState<"kode" | "digit">("kode");
+  const [tab, setTab] = useState<"kode" | "scan">("kode");
   const [code, setCode] = useState(initialKode);
-  const [last4, setLast4] = useState("");
-  const [kel, setKel] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [sederhana] = useSederhana();
 
-  const run = useCallback(async (q: { code: string } | { last4: string; kelurahan: string }) => {
+  const run = useCallback(async (q: { code: string }) => {
     setState({ kind: "loading" });
     try {
       setState({ kind: "done", results: await publicLookup(q) });
@@ -83,7 +81,7 @@ function CekStatus() {
 
       <section aria-label="Formulir cek status" className="rounded-xl border border-border bg-surface p-5">
         <div role="tablist" aria-label="Cara mengecek" className="mb-4 grid grid-cols-2 gap-2">
-          {([["kode", "Pakai kode paket"], ["digit", "Pakai 4 digit NIK"]] as const).map(([v, l]) => (
+          {([["kode", "Ketik kode paket"], ["scan", "Scan QR"]] as const).map(([v, l]) => (
             <button key={v} id={`tab-${v}`} role="tab" type="button" aria-selected={tab === v} aria-controls={`panel-${v}`} onClick={() => { setTab(v); setErr(null); }}
               className={`min-h-12 rounded-md border text-label-lg ${tab === v ? "border-navy bg-navy text-on-navy" : "border-border-strong hover:bg-primary-soft"}`}>
               {l}
@@ -110,30 +108,17 @@ function CekStatus() {
           </form>
           </div>
         ) : (
-          <div id="panel-digit" role="tabpanel" aria-labelledby="tab-digit">
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!/^\d{4}$/.test(last4)) return setErr("Isi tepat 4 angka terakhir NIK.");
-              if (!kel) return setErr("Pilih kelurahan tempat tinggal.");
-              setErr(null);
-              void run({ last4, kelurahan: kel });
-            }}
-          >
-            <Field label="4 digit terakhir NIK" hint={`Hanya 4 angka terakhir yang dipakai, tidak disimpan. Data simulasi: coba ${DEMO_LAST4} dengan Kel. Mangasa.`} error={err}>
-              {(p) => <TextInput {...p} value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="off" placeholder="0000" className="font-mono text-mono-lg tracking-[0.3em]" />}
-            </Field>
-            <Field label="Kelurahan">
-              {(p) => (
-                <Select {...p} value={kel} onChange={(e) => setKel(e.target.value)}>
-                  <option value="">Pilih kelurahan</option>
-                  {KELURAHAN.map((k) => <option key={k.id} value={k.name}>Kel. {k.name}, Kec. {k.kecamatan}</option>)}
-                </Select>
-              )}
-            </Field>
-            <Button type="submit" size="lg" icon="search" disabled={state.kind === "loading"}>Cek status</Button>
-          </form>
+          <div id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
+            <QrScanPanel
+              prompt="Arahkan kamera ke QR pada stiker paket atau kartu bansos."
+              fallback="Pakai tab Ketik kode paket."
+              onCode={(c) => {
+                setCode(c);
+                setErr(null);
+                setTab("kode");
+                void run({ code: c });
+              }}
+            />
           </div>
         )}
         <p className="mt-3 flex items-center gap-2 text-body-md text-muted">
@@ -150,7 +135,7 @@ function CekStatus() {
         )}
         {state.kind === "done" && state.results.length === 0 && (
           <EmptyState icon="search" title="Paket tidak ditemukan">
-            Periksa lagi kode paket atau 4 digit dan kelurahan. Bila Anda terdaftar sebagai penerima tetapi tidak menemukan paket, tanyakan ke kantor kelurahan atau gunakan asisten.
+            Periksa lagi kode paket pada stiker QR atau kartu. Bila Anda terdaftar sebagai penerima tetapi tidak menemukan paket, tanyakan ke kantor kelurahan atau gunakan asisten.
           </EmptyState>
         )}
         {state.kind === "done" && state.results.map((s) => <Result key={s.id} s={s} simple={sederhana} />)}

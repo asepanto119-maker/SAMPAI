@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAppData } from "@/lib/app-context";
@@ -14,6 +14,7 @@ import { Field, TextInput } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { PackageCode, PriorityBadge, StatusBadge } from "@/components/ui/Badge";
 import { LocationRow } from "@/components/LocationRow";
+import { QrScanPanel } from "@/components/QrScanPanel";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 
 export default function ScanPage() {
@@ -33,14 +34,9 @@ function Scan() {
   const [code, setCode] = useState<string | null>(() => normalizePackageCode(params.get("kode") ?? ""));
   const [manual, setManual] = useState(params.get("kode") ?? "");
   const [manualError, setManualError] = useState<string | null>(null);
-  const [camera, setCamera] = useState<"off" | "starting" | "on" | "error">("off");
-  const [cameraError, setCameraError] = useState<string | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
   const [clock, setClock] = useState(() => Date.now());
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const scannerRef = useRef<{ stop(): void; destroy(): void } | null>(null);
-  const mountIdRef = useRef(0);
 
   const pkg = code ? pkgById.get(code) : undefined;
   const plan = pkg && user ? planHandover(pkg, user) : null;
@@ -57,58 +53,6 @@ function Scan() {
     const t = setInterval(() => setClock(Date.now()), 15_000);
     return () => clearInterval(t);
   }, []);
-
-  const stopCamera = () => {
-    mountIdRef.current += 1;
-    scannerRef.current?.stop();
-    scannerRef.current?.destroy();
-    scannerRef.current = null;
-    setCamera("off");
-  };
-  useEffect(() => () => stopCamera(), []);
-
-  const startCamera = async () => {
-    const attemptId = ++mountIdRef.current;
-    setCameraError(null);
-    setCamera("starting");
-    try {
-      const { default: QrScanner } = await import("qr-scanner");
-      if (attemptId !== mountIdRef.current || !videoRef.current) return;
-      const videoEl = videoRef.current;
-      videoEl.style.removeProperty("opacity");
-      videoEl.style.removeProperty("width");
-      videoEl.style.removeProperty("height");
-      const scanner = new QrScanner(
-        videoEl,
-        (r) => {
-          const c = normalizePackageCode(r.data);
-          if (c) {
-            setCode(c);
-            setResult(null);
-            stopCamera();
-          }
-        },
-        { returnDetailedScanResult: true, highlightScanRegion: true, highlightCodeOutline: true, preferredCamera: "environment" },
-      );
-      scannerRef.current = scanner;
-      await scanner.start();
-      if (attemptId !== mountIdRef.current) {
-        scanner.stop();
-        scanner.destroy();
-        return;
-      }
-      setCamera("on");
-    } catch (e) {
-      if (attemptId !== mountIdRef.current) return;
-      setCamera("error");
-      const msg = String((e as Error)?.message ?? e);
-      setCameraError(
-        msg.toLowerCase().includes("permission") || msg.toLowerCase().includes("notallowed")
-          ? "Izin kamera ditolak. Izinkan kamera di pengaturan peramban, atau ketik kode paket di bawah."
-          : "Kamera tidak bisa dibuka di perangkat ini. Ketik kode paket di bawah.",
-      );
-    }
-  };
 
   const confirm = async () => {
     if (!pkg || !plan?.ok) return;
@@ -155,27 +99,13 @@ function Scan() {
       {!pkg && (
         <section aria-labelledby="pemindai" className="flex flex-col gap-3">
           <h2 id="pemindai" className="sr-only">Pemindai kamera</h2>
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-navy">
-            <video ref={videoRef} className="h-full w-full object-cover" muted playsInline aria-label="Tampilan kamera pemindai QR" />
-            {camera !== "on" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-navy p-6 text-center text-on-navy">
-                <Icon name="qr_code_2" size={64} className="text-on-navy-muted" />
-                <p className="text-body-lg">Arahkan kamera ke QR pada paket.</p>
-                <Button size="lg" icon="photo_camera" onClick={startCamera} disabled={camera === "starting"}>
-                  {camera === "starting" ? "Membuka kamera…" : "Buka kamera"}
-                </Button>
-              </div>
-            )}
-          </div>
-          {camera === "on" && (
-            <Button variant="secondary" onClick={stopCamera} icon="close">
-              Tutup kamera
-            </Button>
-          )}
-          {cameraError && <p role="alert" className="text-body-md text-danger-strong">{cameraError}</p>}
-          <p className="flex items-center gap-2 text-body-md text-muted">
-            <Icon name="shield" size={18} /> QR hanya berisi kode paket acak, tanpa NIK.
-          </p>
+          <QrScanPanel
+            fallback="Ketik kode paket di bawah."
+            onCode={(c) => {
+              setCode(c);
+              setResult(null);
+            }}
+          />
 
           <form
             className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
@@ -193,7 +123,6 @@ function Scan() {
               setManualError(null);
               setResult(null);
               setCode(c);
-              stopCamera();
             }}
           >
             <Field label="Ketik kode paket" hint="Dipakai bila kamera bermasalah atau QR rusak." error={manualError}>
