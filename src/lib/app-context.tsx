@@ -50,7 +50,7 @@ interface AppCtx {
   reschedule(pkgId: string, input: Omit<RescheduleInput, "has_photo">, photo: string): Promise<ActionResult>;
   addRecipient(input: RecipientInput): Promise<ActionResult>;
   anomalyAction(a: Anomaly, action: AnomalyAction["action"], note: string | null): Promise<void>;
-  ensureAnomalySummary(a: Anomaly): Promise<void>;
+  ensureAnomalySummary(a: Anomaly, force?: boolean): Promise<void>;
   publicLookup(q: PublicQuery): ReturnType<DataSource["publicLookup"]>;
   createDispute(req: NewDisputeRequest): ReturnType<DataSource["createDispute"]>;
   logAccess(action: AccessAction, target: string): void;
@@ -414,9 +414,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         history: [...a.history, { action, by_uid: user.uid, by_name: user.name, at: t, note }],
       });
     },
-    ensureAnomalySummary: async (a) => {
+    ensureAnomalySummary: async (a, force = false) => {
       const src = sourceRef.current;
-      if (!src || !user || a.ai_summary) return;
+      if (!src || !user || (a.ai_summary && !force)) return;
       let summary = a.rule_summary;
       let sourceTag: "gemini" | "aturan" = "aturan";
       try {
