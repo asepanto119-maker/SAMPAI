@@ -8,6 +8,7 @@ import { computeKpis, perKelurahan, type KelurahanHealth } from "@/lib/domain/kp
 import { isDelayed, ANOMALY_TYPE_LABEL } from "@/lib/domain/rules";
 import { formatAngka, formatPersen, formatWita, persen } from "@/lib/domain/format";
 import { normalizePackageCode } from "@/lib/domain/codes";
+import { blurPoint } from "@/lib/domain/location";
 import { KECAMATAN, KELURAHAN, KOTA_CENTER, kecamatanOf, kelurahanByName } from "@/lib/seed/kelurahan";
 import { PageHeader } from "@/components/dinsos/PageHeader";
 import { PackageTrailDialog } from "@/components/dinsos/PackageTrailDialog";
@@ -82,10 +83,12 @@ export default function RingkasanPage() {
       if (kel && p.kelurahan !== kel) continue;
       if (kec && p.kecamatan !== kec) continue;
       if (p.status === "DITERIMA_WARGA" && p.delivery_proof) {
-        pts.push({ id: p.id, lat: p.delivery_proof.lat, lng: p.delivery_proof.lng, tone: anomalyIds.has(p.id) ? "anomaly" : "normal", label: `${p.id} · diterima ${formatWita(p.delivery_proof.timestamp)}` });
+        // Bukti terima diambil di depan rumah: dibulatkan ke grid ±200 m agar rumah tidak bisa dilacak dari peta ringkasan.
+        const b = blurPoint(p.delivery_proof);
+        pts.push({ id: p.id, lat: b.lat, lng: b.lng, tone: anomalyIds.has(p.id) ? "anomaly" : "normal", label: `${p.id} · diterima ${formatWita(p.delivery_proof.timestamp)}` });
       } else if (isDelayed(p, now)) {
         const l = lastLog.get(p.id);
-        if (l?.lat != null && l.lng != null) pts.push({ id: p.id, lat: l.lat, lng: l.lng, tone: "late", label: `${p.id} · terlambat` });
+        if (l?.lat != null && l.lng != null) pts.push({ id: p.id, ...blurPoint({ lat: l.lat, lng: l.lng }), tone: "late", label: `${p.id} · terlambat` });
       }
     }
     const cls: MapCluster[] = openAnomalies
@@ -194,6 +197,9 @@ export default function RingkasanPage() {
             <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border border-[#5C4200] bg-warning" aria-hidden="true" /> Terlambat (posisi terakhir)</li>
             <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border border-[#93000A] bg-danger" aria-hidden="true" /> Bagian dari kejanggalan</li>
           </ul>
+          <p className="flex items-start gap-2 text-body-md text-muted">
+            <Icon name="lock" size={16} className="mt-0.5 shrink-0" /> Titik dibulatkan ke kotak ±200 m sehingga rumah penerima tidak bisa dikenali. Lokasi persis hanya ada di menu Penerima dan tercatat di log akses.
+          </p>
         </div>
         <div className="flex flex-col gap-2">
           <h2 className="text-title-md">Klaster GPS mencurigakan</h2>
