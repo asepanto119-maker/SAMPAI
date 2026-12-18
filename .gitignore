@@ -23,3 +23,6 @@ Thumbs.db
 # lokal agen & log
 .claude/settings.local.json
 *.log
+
+# Sertifikat HTTPS lokal dari npm run dev:hp
+certificates/

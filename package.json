@@ -5,6 +5,7 @@
   "description": "SAMPAI · Sistem Pelacakan Penyaluran Bansos dari gudang sampai ke tangan warga (prototipe Makassar Hackathon 2026)",
   "scripts": {
     "dev": "next dev",
+    "dev:hp": "next dev --experimental-https",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

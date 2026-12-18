@@ -27,9 +27,18 @@ Buka http://localhost:3000. Tanpa konfigurasi apa pun aplikasi berjalan di **Mod
 | Perintah | Fungsi |
 | :-- | :-- |
 | `npm run dev` | Server pengembangan |
+| `npm run dev:hp` | Server pengembangan dengan HTTPS, untuk uji kamera dan GPS dari HP |
 | `npm run build && npm start` | Build produksi (service worker PWA aktif di mode ini) |
 | `npm run check` | Lint, typecheck, unit test, cek kata terlarang |
 | `npm run db:setup` | Buat database MySQL, tabel, trigger, akun demo, dan 2.000 paket simulasi (`-- --reset` untuk membuat ulang) |
+
+### Uji dari HP di jaringan yang sama
+
+1. Sambungkan HP ke Wi-Fi yang sama dengan laptop. Cari IP laptop dengan `ipconfig` (baris IPv4, mis. `192.168.1.35`). Bila Windows menanyakan izin jaringan untuk Node.js, izinkan di jaringan privat.
+2. `npm run dev`, lalu buka `http://<IP-laptop>:3000` di HP. Halaman warga, Dinsos, login, dan input kode manual berjalan.
+3. Kamera (scan QR), GPS, dan PWA hanya diizinkan peramban di alamat aman. Untuk menguji itu, hentikan `npm run dev` lalu jalankan `npm run dev:hp` dan buka `https://<IP-laptop>:3000`. Sertifikatnya buatan lokal, jadi HP menampilkan peringatan; pilih lanjutkan.
+
+Alamat jaringan lokal (`192.168.*`, `10.*`, `172.*`) sudah diizinkan lewat `allowedDevOrigins` di `next.config.ts`.
 
 ## Alur demo 3 menit
 
