@@ -54,8 +54,9 @@ function Rute() {
     const later: Package[] = [];
     let missing = 0;
     for (const p of held) {
-      const due = p.status === "DALAM_PENGANTARAN" || (p.status === "DIJADWALKAN_ULANG" && !!p.next_visit && p.next_visit.date <= today);
-      const done = p.status === "DITERIMA_WARGA" && witaDateKey(p.delivery_proof?.timestamp ?? 0) === today;
+      const reverify = p.status === "DITERIMA_WARGA" && p.has_anomaly;
+      const due = reverify || p.status === "DALAM_PENGANTARAN" || (p.status === "DIJADWALKAN_ULANG" && !!p.next_visit && p.next_visit.date <= today);
+      const done = !reverify && p.status === "DITERIMA_WARGA" && witaDateKey(p.delivery_proof?.timestamp ?? 0) === today;
       if (p.status === "DIJADWALKAN_ULANG" && !due) later.push(p);
       if (!due && !done) continue;
       const loc = locById.get(p.id);
@@ -270,6 +271,8 @@ function Rute() {
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {s.done ? (
                           <Badge tone="success" icon="check_circle">Diterima {s.pkg.delivery_proof ? formatWita(s.pkg.delivery_proof.timestamp) : ""}</Badge>
+                        ) : s.pkg.status === "DITERIMA_WARGA" ? (
+                          <Badge tone="warning" icon="warning">Perlu verifikasi ulang</Badge>
                         ) : s.pkg.status === "DIJADWALKAN_ULANG" && s.pkg.next_visit ? (
                           <Badge tone="warning" icon="event_repeat">Dijadwalkan ulang · {formatDateKey(s.pkg.next_visit.date)} · {s.pkg.next_visit.session.toLowerCase()}</Badge>
                         ) : (
@@ -299,7 +302,7 @@ function Rute() {
                         href={`/petugas/antar/${encodeURIComponent(s.pkg.id)}`}
                         className="inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-4 text-label-lg text-on-primary hover:bg-primary-strong"
                       >
-                        <Icon name="photo_camera" size={20} /> Antar & bukti
+                        <Icon name="photo_camera" size={20} /> {s.pkg.status === "DITERIMA_WARGA" ? "Verifikasi ulang" : "Antar & bukti"}
                       </Link>
                       <span className="ml-auto flex gap-1">
                         <IconButton id={`rute-${s.pkg.id}-naik`} icon="arrow_upward" label={`Naikkan ${s.pkg.id} ke urutan ${i}`} onClick={() => move(s.pkg.id, -1)} disabled={i === 0} />

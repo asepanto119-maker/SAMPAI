@@ -125,7 +125,9 @@ export function canSeeLocation(user: AppUser | null, pkg: Package | undefined, n
   if (user.role === "admin_dinsos") return true;
   if (user.role !== "agen_perlinsos" || pkg.current_holder_uid !== user.uid) return false;
   if (pkg.status === "DALAM_PENGANTARAN" || pkg.status === "DIJADWALKAN_ULANG") return true;
-  return pkg.status === "DITERIMA_WARGA" && witaDateKey(pkg.stage_entered_at) === witaDateKey(now);
+  if (pkg.status !== "DITERIMA_WARGA") return false;
+  // Kejanggalan yang ditandai Dinsos: agen harus kembali ke rumah untuk verifikasi ulang bukti terima.
+  return pkg.has_anomaly || witaDateKey(pkg.stage_entered_at) === witaDateKey(now);
 }
 
 /** Bukti terima di dalam radius 50 m menandai lokasi rumah terverifikasi */

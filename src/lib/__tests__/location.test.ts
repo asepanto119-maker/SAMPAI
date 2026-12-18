@@ -73,6 +73,12 @@ describe("hak baca lokasi", () => {
     expect(canSeeLocation(agen, today, NOW)).toBe(true);
     expect(canSeeLocation(agen, kemarin, NOW)).toBe(false);
   });
+
+  it("paket lama yang ditandai kejanggalan tetap terlihat agar agen bisa verifikasi ulang", () => {
+    const janggal = pkg({ status: "DITERIMA_WARGA", current_holder_uid: agen.uid, stage_entered_at: NOW - 3 * 24 * 3600_000, has_anomaly: true });
+    expect(canSeeLocation(agen, janggal, NOW)).toBe(true);
+    expect(canSeeLocation(demoUser("agen_tallo_02") as AppUser, janggal, NOW)).toBe(false);
+  });
 });
 
 describe("verifikasi, pengaburan, rute", () => {
