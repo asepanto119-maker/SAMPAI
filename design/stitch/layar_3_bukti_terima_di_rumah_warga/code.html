@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAMPAI · Bukti Terima</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E5BEF',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#DCE7FF',
+        'on-primary-soft': '#0B1D51',
+        'navy': '#0B1D51',
+        'on-navy': '#FFFFFF',
+        'navy-muted': '#1D2D61',
+        'background': '#F4F7FF',
+        'on-background': '#1B2440',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2440',
+        'on-surface-muted': '#5B6683',
+        'border': '#DCE7FF',
+        'border-strong': '#5B6683',
+        'success': '#19875B',
+        'success-soft': '#E6F7F0',
+        'on-success-soft': '#005233',
+        'warning': '#FFC233',
+        'on-warning': '#261900',
+        'warning-soft': '#FFEFD6',
+        'on-warning-soft': '#5C4200',
+        'danger': '#D64037',
+        'danger-strong': '#B7211E',
+        'on-danger-strong': '#FFFFFF',
+        'danger-soft': '#FDECEA',
+        'on-danger-soft': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 bg-navy text-on-navy px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-navy-muted text-on-navy hover:bg-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <h1 class="font-headline text-title-md text-on-navy" data-design-text-token="title-md">SAMPAI · Bukti Terima</h1>
+      </div>
+      <span class="inline-flex items-center px-sm py-xs rounded bg-navy-muted text-on-navy font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">PKT-7F3K-21</span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-lg py-lg pb-3xl flex flex-col gap-md">
+      <!-- Recipient Privacy Card -->
+      <section aria-label="Informasi Penerima" class="bg-surface border border-border rounded-md p-lg flex flex-col gap-sm">
+        <div class="flex items-start justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Penerima: S*** (RT 03)</h2>
+            <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Kel. Mangasa · Paket Beras 10kg + Sembako</p>
+          </div>
+          <span class="inline-flex items-center px-sm py-xs rounded-full bg-warning-soft text-on-warning-soft font-label text-label-sm shrink-0" data-design-text-token="label-sm">Layanan Antar Lansia</span>
+        </div>
+        <div class="flex items-center gap-xs pt-xs border-t border-border text-on-surface-muted">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+          <span class="font-body text-label-sm" data-design-text-token="label-sm">Identitas disamarkan sesuai UU PDP</span>
+        </div>
+      </section>
+
+      <!-- Verification Checklist Section -->
+      <section aria-label="Daftar Verifikasi Lapangan" class="flex flex-col gap-md">
+        <!-- Step 1: Verifikasi Wajah -->
+        <article class="bg-success-soft border border-success rounded-md p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[24px] text-success shrink-0" aria-hidden="true">face</span>
+            <div class="flex flex-col gap-xs">
+              <h3 class="font-label text-label-lg text-on-success-soft" data-design-text-token="label-lg">Verifikasi Wajah</h3>
+              <p class="font-body text-label-sm text-on-success-soft tabular-nums" data-design-text-token="label-sm">Terkonfirmasi (Simulasi Dukcapil · 98% cocok)</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface text-on-success-soft font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+            Terverifikasi
+          </span>
+        </article>
+
+        <!-- Step 2: Foto Serah Terima -->
+        <article class="bg-surface border border-border rounded-md p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">photo_camera</span>
+              <h3 class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Foto Serah Terima</h3>
+            </div>
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-soft text-on-primary-soft font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+              Siap diperiksa AI
+            </span>
+          </div>
+          <div class="relative rounded overflow-hidden border border-border">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCmuBMQxQfk-pnnL_rfwfEwvMWPvu4Tji9MwXb7S_t7TM6bRuuYDsEVSZD8BEgiffXHGks0JMkGxiHbyS-XYG6LP4xOEzqN3Xvx2xODK9MRXifyAblVopoM2z-hblv1lNmIG-HExBQrppppDSKM9w-OotuKM21g8-YnHi-UyYexWm3aOCRM7aBBUX0XmocWdMIUddtwyn3jJmcUh4M05C2ALN71wDc9PJeuM44KpLapUyS9A57mm4uOhGQdCv8" alt="Foto petugas menyerahkan karung beras 10kg kepada warga lansia di teras rumah" class="w-full h-44 object-cover">
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="inline-flex items-center gap-xs min-h-[40px] px-md py-xs rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm hover:bg-background">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+              <span data-design-text-token="label-sm">Ambil Ulang</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Step 3: Metadata Auto-captured -->
+        <article class="bg-surface border border-border rounded-md p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">location_on</span>
+              <div class="flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Lokasi GPS</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">-5.1758, 119.4435 (Kel. Mangasa · Akurat 6m)</span>
+              </div>
+            </div>
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-success shrink-0" aria-label="GPS akurat"></span>
+          </div>
+          <div class="flex items-center gap-sm pt-sm border-t border-border">
+            <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">schedule</span>
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Waktu Tercatat</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">10.42 WITA · 17 Des 2026</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Sticky Action Area -->
+    <footer class="sticky bottom-0 z-20 bg-surface border-t border-border p-lg flex flex-col gap-sm">
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[52px] px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-navy">
+        <span data-design-text-token="label-lg">Kirim Bukti Terima</span>
+      </button>
+      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[48px] px-xl py-sm rounded bg-surface border border-border-strong text-on-surface font-label text-label-lg hover:bg-background">
+        <span data-design-text-token="label-lg">Warga Tidak di Rumah · Jadwalkan Ulang</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAMPAI · Input Data Warga Penerima Bansos</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E5BEF',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#DCE7FF',
+        'on-primary-soft': '#0B1D51',
+        'navy': '#0B1D51',
+        'on-navy': '#FFFFFF',
+        'navy-muted': '#1D2D61',
+        'background': '#F4F7FF',
+        'on-background': '#1B2440',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2440',
+        'on-surface-muted': '#5B6683',
+        'border': '#DCE7FF',
+        'border-strong': '#5B6683',
+        'success': '#19875B',
+        'success-soft': '#E6F7F0',
+        'on-success-soft': '#005233',
+        'warning': '#FFC233',
+        'on-warning': '#261900',
+        'warning-soft': '#FFEFD6',
+        'on-warning-soft': '#5C4200',
+        'danger': '#D64037',
+        'danger-strong': '#B7211E',
+        'on-danger-strong': '#FFFFFF',
+        'danger-soft': '#FDECEA',
+        'on-danger-soft': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[1024px] flex bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar (240px, matching Scene 3 shell) -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-navy text-on-navy flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-xl">
+        <div class="flex items-center gap-sm px-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBC_v_kcLJxjSmyK6MLb5mPDsyIzJ4tedLlsOUHM9QOagMZECxwyB6YOYNFl1hM8FiO7uTGIyyny2xQYAG8GMhR55F7oC58NqZ7U31uiwg1KUoPFaLPiv-54BNyeMotXRV_D-Xw2zSkyFAHR8nGu32Dyo6Iu07yaCBiSLTh-OebD74RlaYv1RayvQxkNxVQnPd8A74Qm7NwH6HhlgnoMg9zHRURvWlWhOLgVYiXHnxmivXEvrQ" alt="Logo SAMPAI" class="w-9 h-9 rounded object-cover border border-navy-muted shrink-0">
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-navy" data-design-text-token="title-md">SAMPAI</span>
+            <span class="font-body text-label-sm text-primary-soft" data-design-text-token="label-sm">Dinsos Kota Makassar</span>
+          </div>
+        </div>
+
+        <nav aria-label="Menu Utama Dinsos" class="flex flex-col gap-xs">
+          <a href="#" class="flex items-center justify-between px-md py-sm min-h-[44px] rounded text-primary-soft hover:bg-navy-muted font-label text-label-lg">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg">Ringkasan</span>
+            </span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm min-h-[44px] rounded text-primary-soft hover:bg-navy-muted font-label text-label-lg">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+              <span data-design-text-token="label-lg">Peta Sebaran</span>
+            </span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm min-h-[44px] rounded text-primary-soft hover:bg-navy-muted font-label text-label-lg">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">warning</span>
+              <span data-design-text-token="label-lg">Peringatan Anomali</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-6 px-xs py-xs rounded-full bg-danger-strong text-on-danger-strong font-label text-label-sm tabular-nums" data-design-text-token="label-sm">4</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm min-h-[44px] rounded text-primary-soft hover:bg-navy-muted font-label text-label-lg">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+              <span data-design-text-token="label-lg">Paket Terlambat</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-6 px-xs py-xs rounded-full bg-warning text-on-warning font-label text-label-sm tabular-nums" data-design-text-token="label-sm">37</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm min-h-[44px] rounded text-primary-soft hover:bg-navy-muted font-label text-label-lg">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">campaign</span>
+              <span data-design-text-token="label-lg">Sanggah Warga</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-6 px-xs py-xs rounded-full bg-navy-muted text-on-navy font-label text-label-sm tabular-nums" data-design-text-token="label-sm">6</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group_add</span>
+              <span data-design-text-token="label-lg">Data Penerima</span>
+            </span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm min-h-[44px] rounded text-primary-soft hover:bg-navy-muted font-label text-label-lg">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+              <span data-design-text-token="label-lg">Laporan Otomatis</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="px-md py-sm rounded bg-navy-muted text-primary-soft font-label text-label-sm text-center" data-design-text-token="label-sm">
+        Mode Data Simulasi · Q4 2026
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="bg-surface border-b border-border px-xl py-md flex items-center justify-between gap-lg">
+        <div class="flex items-center gap-md">
+          <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Input &amp; Kelola Data Penerima Bansos</h1>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-soft text-on-success-soft font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+            Validasi DTSEN · UU PDP
+          </span>
+        </div>
+        <div class="flex items-center gap-sm">
+          <button type="button" class="inline-flex items-center gap-xs min-h-[40px] px-lg rounded border border-border-strong bg-surface text-on-surface font-label text-label-lg hover:bg-background">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+            <span data-design-text-token="label-lg">Impor CSV / Excel</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-xs min-h-[40px] px-lg rounded bg-primary text-on-primary font-label text-label-lg hover:bg-navy">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+            <span data-design-text-token="label-lg">Unduh Template</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Two-Column Split Workspace -->
+      <main class="flex-1 p-xl grid grid-cols-12 gap-lg items-start">
+        <!-- Left Column: Form Tambah Penerima Baru -->
+        <section aria-label="Formulir Tambah Penerima" class="col-span-5 bg-surface border border-border rounded-md p-xl flex flex-col gap-lg">
+          <header class="flex flex-col gap-xs pb-md border-b border-border">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Tambah Penerima Baru</h2>
+            <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Data identitas otomatis disamarkan pada label QR dan portal publik.</p>
+          </header>
+
+          <form class="flex flex-col gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="nama-warga" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Nama Lengkap Penerima</label>
+              <input id="nama-warga" type="text" placeholder="Contoh: Siti Aminah" class="w-full min-h-[44px] rounded border border-border bg-background px-md font-body text-body-md text-on-surface">
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="nik-warga" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">NIK (16 Digit · Terenkripsi)</label>
+              <div class="relative flex items-center">
+                <input id="nik-warga" type="text" placeholder="737102xxxxxxxxxx" class="w-full min-h-[44px] rounded border border-border bg-background pl-md pr-10 font-mono text-mono-sm text-on-surface">
+                <span class="material-symbols-outlined text-[18px] text-success absolute right-3" aria-hidden="true">lock</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label for="kelurahan" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Kelurahan</label>
+                <select id="kelurahan" class="w-full min-h-[44px] rounded border border-border bg-background px-md font-body text-body-md text-on-surface">
+                  <option>Kel. Mangasa</option>
+                  <option>Kel. Tallo</option>
+                  <option>Kel. Rappocini</option>
+                  <option>Kel. Panakkukang</option>
+                  <option>Kel. Tamalate</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label for="rt-rw" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">RT / RW</label>
+                <input id="rt-rw" type="text" placeholder="RT 03 / RW 02" class="w-full min-h-[44px] rounded border border-border bg-background px-md font-body text-body-md text-on-surface">
+              </div>
+            </div>
+
+            <fieldset class="flex flex-col gap-xs">
+              <legend class="font-label text-label-sm text-on-surface mb-xs" data-design-text-token="label-sm">Kategori Layanan</legend>
+              <div class="grid grid-cols-3 gap-sm">
+                <label class="flex items-center justify-center min-h-[44px] px-sm rounded border border-border bg-background font-label text-label-sm text-on-surface cursor-pointer">
+                  <input type="radio" name="kategori" class="sr-only">
+                  <span>Reguler</span>
+                </label>
+                <label class="flex items-center justify-center min-h-[44px] px-sm rounded border-2 border-primary bg-primary-soft font-label text-label-sm text-on-primary-soft cursor-pointer">
+                  <input type="radio" name="kategori" checked class="sr-only">
+                  <span>Lansia</span>
+                </label>
+                <label class="flex items-center justify-center min-h-[44px] px-sm rounded border border-border bg-background font-label text-label-sm text-on-surface cursor-pointer">
+                  <input type="radio" name="kategori" class="sr-only">
+                  <span>Disabilitas</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="flex flex-col gap-xs">
+              <label for="jenis-paket" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Jenis Paket Bansos</label>
+              <select id="jenis-paket" class="w-full min-h-[44px] rounded border border-border bg-background px-md font-body text-body-md text-on-surface">
+                <option>Beras 10kg + Sembako</option>
+                <option>Beras 10kg + Paket Gizi Lansia</option>
+              </select>
+            </div>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[48px] px-xl rounded bg-primary text-on-primary font-label text-label-lg hover:bg-navy mt-xs">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_2</span>
+              <span data-design-text-token="label-lg">Simpan &amp; Buat Kode Paket</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Right Column: Daftar Penerima Terdaftar -->
+        <section aria-label="Daftar Penerima Terdaftar" class="col-span-7 bg-surface border border-border rounded-md p-xl flex flex-col gap-lg">
+          <header class="flex items-center justify-between gap-md">
+            <h2 class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">Daftar Penerima Terdaftar (2.000)</h2>
+            <div class="relative w-64">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input type="text" placeholder="Cari nama / kode paket..." aria-label="Cari penerima" class="w-full pl-9 pr-md py-sm rounded border border-border bg-background font-body text-body-md text-on-surface">
+            </div>
+          </header>
+
+          <div class="border border-border rounded overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-background border-b border-border">
+                <tr>
+                  <th scope="col" class="px-md py-md font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Kode Paket</th>
+                  <th scope="col" class="px-md py-md font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Penerima Tersamar</th>
+                  <th scope="col" class="px-md py-md font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Wilayah</th>
+                  <th scope="col" class="px-md py-md font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Kategori</th>
+                  <th scope="col" class="px-md py-md font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Status QR</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <tr>
+                  <td class="px-md py-md font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">PKT-7F3K-21</td>
+                  <td class="px-md py-md font-label text-label-sm text-on-surface" data-design-text-token="label-sm">S***</td>
+                  <td class="px-md py-md font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Kel. Mangasa · RT 03/02</td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-warning-soft text-on-warning-soft font-label text-label-sm" data-design-text-token="label-sm">Lansia</span></td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-success-soft text-on-success-soft font-label text-label-sm" data-design-text-token="label-sm">QR Siap</span></td>
+                </tr>
+                <tr>
+                  <td class="px-md py-md font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">PKT-9B2M-08</td>
+                  <td class="px-md py-md font-label text-label-sm text-on-surface" data-design-text-token="label-sm">H***</td>
+                  <td class="px-md py-md font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Kel. Mangasa · RT 05/02</td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-warning-soft text-on-warning-soft font-label text-label-sm" data-design-text-token="label-sm">Disabilitas</span></td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-success-soft text-on-success-soft font-label text-label-sm" data-design-text-token="label-sm">QR Siap</span></td>
+                </tr>
+                <tr>
+                  <td class="px-md py-md font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">PKT-4C1D-15</td>
+                  <td class="px-md py-md font-label text-label-sm text-on-surface" data-design-text-token="label-sm">M***</td>
+                  <td class="px-md py-md font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Kel. Mangasa · RT 01/01</td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-background border border-border text-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Reguler</span></td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-success-soft text-on-success-soft font-label text-label-sm" data-design-text-token="label-sm">Tersalurkan</span></td>
+                </tr>
+                <tr>
+                  <td class="px-md py-md font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">PKT-2T9L-11</td>
+                  <td class="px-md py-md font-label text-label-sm text-on-surface" data-design-text-token="label-sm">R***</td>
+                  <td class="px-md py-md font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Kel. Tallo · RT 02/01</td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-background border border-border text-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Reguler</span></td>
+                  <td class="px-md py-md"><span class="inline-flex px-sm py-xs rounded-full bg-success-soft text-on-success-soft font-label text-label-sm" data-design-text-token="label-sm">QR Siap</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

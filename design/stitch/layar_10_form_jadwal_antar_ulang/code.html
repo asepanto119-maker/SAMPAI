@@ -1,0 +1,199 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAMPAI · Jadwal Antar Ulang</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E5BEF',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#DCE7FF',
+        'on-primary-soft': '#0B1D51',
+        'navy': '#0B1D51',
+        'on-navy': '#FFFFFF',
+        'navy-muted': '#1D2D61',
+        'background': '#F4F7FF',
+        'on-background': '#1B2440',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2440',
+        'on-surface-muted': '#5B6683',
+        'border': '#DCE7FF',
+        'border-strong': '#5B6683',
+        'success': '#19875B',
+        'success-soft': '#E6F7F0',
+        'on-success-soft': '#005233',
+        'warning': '#FFC233',
+        'on-warning': '#261900',
+        'warning-soft': '#FFEFD6',
+        'on-warning-soft': '#5C4200',
+        'danger': '#D64037',
+        'danger-strong': '#B7211E',
+        'on-danger-strong': '#FFFFFF',
+        'danger-soft': '#FDECEA',
+        'on-danger-soft': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Sticky Top App Bar -->
+    <header class="sticky top-0 z-20 bg-navy text-on-navy px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-navy-muted text-on-navy hover:bg-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <h1 class="font-headline text-title-md text-on-navy" data-design-text-token="title-md">Jadwal Antar Ulang</h1>
+      </div>
+      <span class="inline-flex items-center px-sm py-xs rounded bg-navy-muted text-on-navy font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">PKT-7F3K-21</span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-lg py-lg pb-3xl flex flex-col gap-md">
+      <!-- Package & Attempt Info Card -->
+      <section aria-label="Informasi Paket" class="bg-surface border border-border border-l-4 border-l-warning rounded-md p-lg flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Penerima: S*** (RT 03 · Kel. Mangasa)</h2>
+          <span class="inline-flex items-center px-sm py-xs rounded-full bg-warning-soft text-on-warning-soft font-label text-label-sm shrink-0 tabular-nums" data-design-text-token="label-sm">Percobaan 1 dari 2</span>
+        </div>
+        <p class="font-body text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Paket Beras 10kg + Sembako · Prioritas Lansia</p>
+      </section>
+
+      <!-- Reason Selection Card -->
+      <section aria-label="Alasan Penjadwalan Ulang" class="bg-surface border border-border rounded-md p-lg flex flex-col gap-sm">
+        <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Alasan Belum Dapat Diserahkan</h2>
+
+        <label class="flex items-center gap-md min-h-[48px] p-md rounded border-2 border-primary bg-background cursor-pointer">
+          <input type="radio" name="alasan" checked class="text-primary focus:ring-primary">
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Rumah kosong / tidak ada penghuni</span>
+        </label>
+
+        <label class="flex items-center gap-md min-h-[48px] p-md rounded border border-border bg-surface cursor-pointer hover:bg-background">
+          <input type="radio" name="alasan" class="text-primary focus:ring-primary">
+          <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Penerima sedang berobat / di luar rumah</span>
+        </label>
+
+        <label class="flex items-center gap-md min-h-[48px] p-md rounded border border-border bg-surface cursor-pointer hover:bg-background">
+          <input type="radio" name="alasan" class="text-primary focus:ring-primary">
+          <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Alamat rumah perlu konfirmasi RT/RW</span>
+        </label>
+      </section>
+
+      <!-- Visit Proof Photo Card -->
+      <section aria-label="Bukti Kunjungan" class="bg-surface border border-border rounded-md p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Bukti Kunjungan di Lokasi</h2>
+          <span class="inline-flex items-center px-sm py-xs rounded-full bg-primary-soft text-on-primary-soft font-label text-label-sm" data-design-text-token="label-sm">Foto depan rumah</span>
+        </div>
+        <div class="rounded overflow-hidden border border-border">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAy6aI1rINNAPm81DcYyBaJz76iZFrv_LjGD3Gt38w8CMV2CU1LB4XSC5xC-VQ-XhBHSPvYZfHrDNSX2oZodP0cjcjOuzBJZ86HynGNSIEC08IyWNUv5Xf-siTykUXZna7dQkyfxsros8hb1wuuU5R-CO00yb0t9uy7aFv55kSR8zxEnfYiRwwac_7QDZm_6VRZYUns-kNV1FJHqDasvK1ZVwlnsO6XLABL9u1RetUpvRBHexUPfmm7yQ" alt="Foto pintu depan rumah warga sebagai bukti kunjungan petugas" class="w-full h-36 object-cover">
+        </div>
+        <div class="flex items-center gap-xs text-on-surface-muted">
+          <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">location_on</span>
+          <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">-5.1758, 119.4435 · 10.45 WITA</span>
+        </div>
+      </section>
+
+      <!-- Next Delivery Schedule Card -->
+      <section aria-label="Pilih Jadwal Berikutnya" class="bg-surface border border-border rounded-md p-lg flex flex-col gap-md">
+        <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Pilih Jadwal Antar Berikutnya</h2>
+
+        <div class="flex flex-wrap items-center gap-sm">
+          <button type="button" class="inline-flex items-center min-h-[40px] px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Besok, 18 Des</span>
+          </button>
+          <button type="button" class="inline-flex items-center min-h-[40px] px-md py-xs rounded-full bg-surface border border-border text-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">19 Des</span>
+          </button>
+          <button type="button" class="inline-flex items-center min-h-[40px] px-md py-xs rounded-full bg-surface border border-border text-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Pilih Tanggal</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-sm">
+          <button type="button" class="inline-flex items-center min-h-[40px] px-md py-xs rounded-full bg-primary-soft text-on-primary-soft font-label text-label-sm">
+            <span data-design-text-token="label-sm">Pagi (08.00–11.00 WITA)</span>
+          </button>
+          <button type="button" class="inline-flex items-center min-h-[40px] px-md py-xs rounded-full bg-surface border border-border text-on-surface-muted font-label text-label-sm">
+            <span data-design-text-token="label-sm">Siang (13.00–16.00 WITA)</span>
+          </button>
+        </div>
+
+        <input type="text" placeholder="Catatan untuk kunjungan berikutnya (opsional)" aria-label="Catatan kunjungan berikutnya" class="w-full min-h-[48px] rounded border border-border bg-background px-md font-body text-body-md text-on-surface">
+      </section>
+    </main>
+
+    <!-- Bottom Sticky Action Bar -->
+    <footer class="sticky bottom-0 z-20 bg-surface border-t border-border p-lg">
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center min-h-[52px] px-xl rounded bg-primary text-on-primary font-label text-label-lg hover:bg-navy">
+        <span data-design-text-token="label-lg">Simpan Jadwal Antar Ulang</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>
