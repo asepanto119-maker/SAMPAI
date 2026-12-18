@@ -58,6 +58,18 @@ export function LocationPicker({
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const geocodeSeq = useRef(0);
   const locked = value !== null;
+  // Fokus keyboard dipindah ke bagian yang baru muncul agar tidak jatuh ke awal halaman.
+  const summaryRef = useRef<HTMLElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const gpsBtnRef = useRef<HTMLButtonElement>(null);
+  const focusNext = useRef<"summary" | "confirm" | "gps" | null>(null);
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target === "summary") summaryRef.current?.focus();
+    else if (target === "confirm") confirmRef.current?.focus();
+    else if (target === "gps") gpsBtnRef.current?.focus();
+  }, [locked, confirming]);
   const ids = { bantuan: useId() };
 
   // Kelurahan diganti sebelum lokasi dikunci: peta pindah ke pusat kelurahan baru.
@@ -160,6 +172,7 @@ export function LocationPicker({
       akurasi_meter: draft.sumber === "gps" ? draft.akurasi : null,
       dikonfirmasi_untuk: confirmed ? kelurahan.name : null,
     };
+    focusNext.current = "summary";
     onChange(v);
     setConfirming(false);
     setAnnounce("Lokasi rumah disimpan dan pin dikunci.");
@@ -167,6 +180,7 @@ export function LocationPicker({
 
   const save = () => {
     if (warnings.length && !confirming) {
+      focusNext.current = "confirm";
       setConfirming(true);
       setAnnounce(`Perlu konfirmasi. ${warnings.map(warningText).join(" ")}`);
       return;
@@ -175,6 +189,7 @@ export function LocationPicker({
   };
 
   const unlock = () => {
+    focusNext.current = "gps";
     onChange(null);
     setAnnounce("Pin dibuka. Geser peta untuk merapikan lokasi.");
   };
@@ -194,7 +209,7 @@ export function LocationPicker({
       {!locked && (
         <div className="flex flex-col gap-2">
           {GOOGLE_KEY && <PlaceSearch onPick={(p, text) => { moveTo(p, "pencarian", null); setDraft((d) => ({ ...d, alamat: text })); }} />}
-          <Button type="button" variant="secondary" icon="my_location" onClick={useMyLocation} disabled={gps.state === "mencari"}>
+          <Button ref={gpsBtnRef} type="button" variant="secondary" icon="my_location" onClick={useMyLocation} disabled={gps.state === "mencari"}>
             {gps.state === "mencari" ? "Mencari lokasi…" : "Gunakan lokasi saya"}
           </Button>
           {gps.msg && <p role="alert" className="text-body-md text-danger-strong">{gps.msg}</p>}
@@ -236,13 +251,13 @@ export function LocationPicker({
             )}
           </Field>
           {confirming && warnings.length > 0 && (
-            <div role="alert" className="flex flex-col gap-3 rounded-lg border border-warning bg-warning-soft p-4 text-on-warning-soft">
+            <div ref={confirmRef} tabIndex={-1} role="alert" className="flex flex-col gap-3 rounded-lg border border-warning bg-warning-soft p-4 text-on-warning-soft">
               <p className="flex items-start gap-2 text-body-lg">
                 <Icon name="warning" size={20} className="mt-0.5 shrink-0" />
                 <span>{warnings.map(warningText).join(" ")} Pastikan pin sudah benar.</span>
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                <Button type="button" variant="secondary" icon="edit_location" onClick={() => setConfirming(false)}>Rapikan pin</Button>
+                <Button type="button" variant="secondary" icon="edit_location" onClick={() => { focusNext.current = "gps"; setConfirming(false); }}>Rapikan pin</Button>
                 <Button type="button" icon="check" onClick={() => commit(true)}>Ya, lokasi ini benar</Button>
               </div>
             </div>
@@ -255,7 +270,7 @@ export function LocationPicker({
         </>
       ) : (
         value && (
-          <section aria-label="Ringkasan lokasi rumah" className="flex flex-col gap-2 rounded-lg border border-success bg-success-soft p-4 text-on-success-soft">
+          <section ref={summaryRef} tabIndex={-1} aria-label="Ringkasan lokasi rumah" className="flex flex-col gap-2 rounded-lg border border-success bg-success-soft p-4 text-on-success-soft">
             <p className="flex items-center gap-2 text-label-lg">
               <Icon name="check_circle" size={20} /> Lokasi tersimpan
             </p>

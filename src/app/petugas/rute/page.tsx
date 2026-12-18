@@ -162,7 +162,19 @@ function Rute() {
     [list[i], list[j]] = [list[j], list[i]];
     setOrder(list);
     setAnnounce(`${id} dipindah ke urutan ${j + 1} dari ${list.length}.`);
+    refocus.current = { id, dir };
   };
+
+  // Setelah urutan berubah: tombol di ujung daftar menjadi nonaktif, jadi fokus dipindah ke arah sebaliknya.
+  const refocus = useRef<{ id: string; dir: -1 | 1 } | null>(null);
+  useEffect(() => {
+    const r = refocus.current;
+    if (!r) return;
+    refocus.current = null;
+    const same = document.getElementById(`rute-${r.id}-${r.dir < 0 ? "naik" : "turun"}`) as HTMLButtonElement | null;
+    const other = document.getElementById(`rute-${r.id}-${r.dir < 0 ? "turun" : "naik"}`) as HTMLButtonElement | null;
+    (same && !same.disabled ? same : other)?.focus();
+  }, [ordered]);
 
   const reset = () => {
     if (!start) return;
@@ -289,8 +301,8 @@ function Rute() {
                         <Icon name="photo_camera" size={20} /> Antar & bukti
                       </Link>
                       <span className="ml-auto flex gap-1">
-                        <IconButton icon="arrow_upward" label={`Naikkan ${s.pkg.id} ke urutan ${i}`} onClick={() => move(s.pkg.id, -1)} disabled={i === 0} />
-                        <IconButton icon="arrow_downward" label={`Turunkan ${s.pkg.id} ke urutan ${i + 2}`} onClick={() => move(s.pkg.id, 1)} disabled={i === ordered.length - 1} />
+                        <IconButton id={`rute-${s.pkg.id}-naik`} icon="arrow_upward" label={`Naikkan ${s.pkg.id} ke urutan ${i}`} onClick={() => move(s.pkg.id, -1)} disabled={i === 0} />
+                        <IconButton id={`rute-${s.pkg.id}-turun`} icon="arrow_downward" label={`Turunkan ${s.pkg.id} ke urutan ${i + 2}`} onClick={() => move(s.pkg.id, 1)} disabled={i === ordered.length - 1} />
                       </span>
                     </div>
                   )}

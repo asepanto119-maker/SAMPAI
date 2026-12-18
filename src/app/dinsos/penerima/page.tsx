@@ -30,7 +30,7 @@ export default function PenerimaPage() {
   const viewRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!viewLoc || !viewRef.current) return;
-    viewRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    viewRef.current.scrollIntoView({ block: "start" });
     viewRef.current.focus({ preventScroll: true });
   }, [viewLoc]);
   const [errors, setErrors] = useState<Record<string, string>>({});
