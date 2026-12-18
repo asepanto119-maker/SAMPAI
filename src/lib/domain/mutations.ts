@@ -61,6 +61,7 @@ export function buildDelivery(pkg: Package, user: AppUser, input: DeliveryInput,
   if (!r.ok) return r;
   if (!input.face_verified) return { ok: false, reason: "Verifikasi wajah belum cocok. Paket tidak bisa diserahkan." };
   if (!input.has_photo) return { ok: false, reason: "Foto serah terima wajib diambil." };
+  const reverify = pkg.status === "DITERIMA_WARGA";
   const next: Package = {
     ...pkg,
     status: "DITERIMA_WARGA",
@@ -71,6 +72,7 @@ export function buildDelivery(pkg: Package, user: AppUser, input: DeliveryInput,
     last_updated_at: at,
     next_visit: null,
     needs_verification: false,
+    has_anomaly: false,
     delivery_proof: {
       lat: +input.point.lat.toFixed(6),
       lng: +input.point.lng.toFixed(6),
@@ -85,7 +87,11 @@ export function buildDelivery(pkg: Package, user: AppUser, input: DeliveryInput,
       ai_source: null,
     },
   };
-  return { ok: true, pkg: next, log: log(pkg, user, { event: "DITERIMA", from_stage: "AGEN", to_stage: "WARGA", status_after: "DITERIMA_WARGA", note: null }, at, input.point) };
+  return {
+    ok: true,
+    pkg: next,
+    log: log(pkg, user, { event: "DITERIMA", from_stage: "AGEN", to_stage: "WARGA", status_after: "DITERIMA_WARGA", note: reverify ? "Verifikasi ulang bukti terima" : null }, at, input.point),
+  };
 }
 
 export interface RescheduleInput {
@@ -226,6 +232,7 @@ export function toPublicStatus(pkg: Package, logs: HandoverLog[], disputes: Disp
         category: d.category,
         status: d.status,
         response_note: d.response_note,
+        messages: d.messages ?? [],
         created_at: d.created_at,
         updated_at: d.updated_at,
       })),

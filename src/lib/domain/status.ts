@@ -110,7 +110,8 @@ export function planHandover(pkg: Package, user: AppUser): PlanResult {
 
 export function canDeliver(pkg: Package, user: AppUser): PlanResult {
   if (user.role !== "agen_perlinsos") return { ok: false, reason: "Hanya Agen Perlinsos yang mencatat bukti terima." };
-  if (pkg.status !== "DALAM_PENGANTARAN" && pkg.status !== "DIJADWALKAN_ULANG") {
+  const reverify = pkg.status === "DITERIMA_WARGA" && pkg.has_anomaly;
+  if (pkg.status !== "DALAM_PENGANTARAN" && pkg.status !== "DIJADWALKAN_ULANG" && !reverify) {
     return { ok: false, reason: `Paket tidak sedang diantar (status: ${STATUS_LABEL[pkg.status]}).` };
   }
   if (pkg.current_holder_uid && pkg.current_holder_uid !== user.uid) {
@@ -118,11 +119,18 @@ export function canDeliver(pkg: Package, user: AppUser): PlanResult {
   }
   return {
     ok: true,
-    plan: { to: "DITERIMA_WARGA", from_stage: "AGEN", to_stage: "WARGA", route: `Agen Perlinsos → ${pkg.recipient_masked_name}`, action: "Kirim bukti terima" },
+    plan: {
+      to: "DITERIMA_WARGA",
+      from_stage: "AGEN",
+      to_stage: "WARGA",
+      route: reverify ? `Verifikasi ulang → ${pkg.recipient_masked_name}` : `Agen Perlinsos → ${pkg.recipient_masked_name}`,
+      action: reverify ? "Kirim ulang bukti terima" : "Kirim bukti terima",
+    },
   };
 }
 
 export function canReschedule(pkg: Package, user: AppUser): PlanResult {
+  if (pkg.status === "DITERIMA_WARGA") return { ok: false, reason: "Paket sudah tercatat diterima warga." };
   const base = canDeliver(pkg, user);
   if (!base.ok) return base;
   if (pkg.reschedule_count >= MAX_RESCHEDULE) {

@@ -5,7 +5,7 @@ import type { PackageAction, RecipientRequest } from "../domain/actions";
 import type { AccessAction, AnomalyRecord, AppUser, Dispute, Package, PublicStatus } from "../domain/types";
 import type { PhotoStats } from "../offline/queue";
 import { api, ApiError } from "./api-client";
-import { EMPTY_SNAPSHOT, type ActionResult, type DataSource, type NewDisputeRequest, type PublicQuery, type Snapshot } from "./source";
+import { EMPTY_SNAPSHOT, type ActionResult, type DataSource, type FollowUpDisputeRequest, type NewDisputeRequest, type PublicQuery, type Snapshot } from "./source";
 
 const POLL_MS = 3_000;
 
@@ -148,6 +148,15 @@ export class ServerSource implements DataSource {
     try {
       const r = await api<{ ticket: string }>("/api/warga/sanggah", { method: "POST", body: JSON.stringify(req) });
       return { ok: true as const, ticket: r.ticket };
+    } catch (e) {
+      return { ok: false as const, reason: (e as Error).message };
+    }
+  }
+
+  async followUpDispute(req: FollowUpDisputeRequest) {
+    try {
+      await api("/api/warga/sanggah/lanjut", { method: "POST", body: JSON.stringify(req) });
+      return { ok: true as const };
     } catch (e) {
       return { ok: false as const, reason: (e as Error).message };
     }

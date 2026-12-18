@@ -53,8 +53,8 @@ function Form() {
         </div>
         <p className="text-center font-mono text-[2rem] font-bold leading-tight text-navy">{ticket}</p>
         <SpeakButton text={`Nomor tiket sanggah Anda: ${ticket.split("").join(" ")}`} label="Bacakan nomor tiket" />
-        <p className="text-body-md text-muted">Status sanggah tampil di halaman cek status paket. Dinsos dapat memeriksa jejak serah terima paket Anda.</p>
-        <ButtonLink href={`/warga?kode=${normalizePackageCode(code) ?? ""}`} icon="search" size="lg">Kembali ke cek status</ButtonLink>
+        <p className="text-body-md text-muted">Pantau tanggapan Dinas Sosial atau kirim tindak lanjut lanjutan di halaman cek status menggunakan nomor tiket ini atau kode paket Anda.</p>
+        <ButtonLink href={`/warga?kode=${ticket}`} icon="search" size="lg">Pantau status sanggah</ButtonLink>
       </section>
     );
   }

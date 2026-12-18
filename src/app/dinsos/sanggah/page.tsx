@@ -119,6 +119,25 @@ function Detail({ d }: { d: Dispute }) {
         <p className="mt-1 text-label-sm text-muted">Masuk {formatWaktuLengkap(d.created_at)} · via halaman warga</p>
         <p className="mt-3 text-label-lg">{DISPUTE_CATEGORY_LABEL[d.category]}</p>
         <blockquote className="mt-1 border-l-4 border-border-strong pl-3 text-body-lg">{d.description}</blockquote>
+        {(d.messages?.length ?? 0) > 0 && (
+          <div className="mt-4">
+            <h3 className="text-label-md text-muted">Riwayat tindak lanjut ({d.messages!.length})</h3>
+            <ol className="mt-2 flex flex-col gap-2 border-l-2 border-border-strong pl-3">
+              {d.messages!.map((m) => (
+                <li
+                  key={m.id}
+                  className={`rounded-md p-2.5 ${m.sender === "WARGA" ? "bg-warning-soft/50 text-foreground" : "bg-primary-soft/60 text-on-primary-soft"}`}
+                >
+                  <p className="text-label-sm">
+                    {m.sender === "WARGA" ? "Tindak lanjut warga" : "Tanggapan Dinsos"}
+                    {m.status_after ? ` (${ST[m.status_after].label})` : ""} · {formatWaktuLengkap(m.created_at)}
+                  </p>
+                  <p className="mt-0.5 text-body-md">{m.note}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
         {d.has_photo && (
           <div className="mt-3">
             {photo === null ? (
@@ -164,6 +183,7 @@ function Detail({ d }: { d: Dispute }) {
         </Field>
         <div className="flex flex-wrap gap-2">
           {d.status !== "DIPROSES" && <Button variant="secondary" icon="pending" disabled={busy} onClick={() => set("DIPROSES")}>Tandai diproses</Button>}
+          {d.status === "DIPROSES" && <Button variant="secondary" icon="send" disabled={busy || note.trim().length < 5} onClick={() => set("DIPROSES")}>Kirim tanggapan</Button>}
           {d.status !== "SELESAI" && <Button icon="task_alt" disabled={busy} onClick={() => set("SELESAI")}>Tandai selesai</Button>}
           {d.status === "SELESAI" && <Button variant="secondary" icon="refresh" disabled={busy} onClick={() => set("DIPROSES")}>Buka kembali</Button>}
         </div>

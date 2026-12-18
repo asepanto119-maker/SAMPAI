@@ -13,7 +13,7 @@ import { Icon } from "@/components/ui/Icon";
 const KIND_LABEL: Record<QueueItem["kind"], string> = { handover: "Serah terima", deliver: "Bukti terima", reschedule: "Jadwal ulang" };
 
 export default function RiwayatPage() {
-  const { user, snapshot, load, queue, online, syncNow, dropQueued } = useAppData();
+  const { user, snapshot, anomalies, load, queue, online, syncNow, dropQueued } = useAppData();
   const [sim, setSim] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -109,22 +109,32 @@ export default function RiwayatPage() {
           </div>
         ) : (
           <ul className="mt-2 divide-y divide-border rounded-lg border border-border bg-surface">
-            {logs.map((l) => (
-              <li key={l.id} className="flex flex-col gap-0.5 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <PackageCode code={l.package_id} />
-                  <span className="text-body-md">{STATUS_LABEL[l.status_after]}</span>
-                </div>
-                <p className="flex items-center gap-1 text-body-md text-muted">
-                  <Icon name="swap_horiz" size={16} /> {STAGE_LABEL[l.from_stage]} ke {STAGE_LABEL[l.to_stage]}
-                  {l.note ? ` · ${l.note}` : ""}
-                </p>
-                <p className="font-mono text-mono-sm text-muted">
-                  {formatTanggal(l.timestamp)} · {formatWita(l.timestamp)}
-                  {l.lat !== null ? ` · ${l.lat.toFixed(4)}, ${l.lng!.toFixed(4)}` : ""}
-                </p>
-              </li>
-            ))}
+            {logs.map((l) => {
+              const anom = l.status_after === "DITERIMA_WARGA" ? anomalies.find((a) => a.status !== "RESOLVED" && a.affected_package_ids.includes(l.package_id)) : undefined;
+              const followUp = anom?.history.slice().reverse().find((h) => h.action === "VERIFIKASI_ULANG" || h.action === "ESKALASI");
+              return (
+                <li key={l.id} className="flex flex-col gap-0.5 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PackageCode code={l.package_id} />
+                    <span className="text-body-md">{STATUS_LABEL[l.status_after]}</span>
+                    {anom && (
+                      <Badge tone="danger" icon="warning">
+                        {anom.status === "ESCALATED" ? "Audit lapangan" : anom.status === "INVESTIGATING" ? "Verifikasi ulang" : "Foto meragukan"}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="flex items-center gap-1 text-body-md text-muted">
+                    <Icon name="swap_horiz" size={16} /> {STAGE_LABEL[l.from_stage]} ke {STAGE_LABEL[l.to_stage]}
+                    {l.note ? ` · ${l.note}` : ""}
+                  </p>
+                  {followUp?.note && <p className="text-body-md text-danger-strong">Catatan Dinsos: {followUp.note}</p>}
+                  <p className="font-mono text-mono-sm text-muted">
+                    {formatTanggal(l.timestamp)} · {formatWita(l.timestamp)}
+                    {l.lat !== null ? ` · ${l.lat.toFixed(4)}, ${l.lng!.toFixed(4)}` : ""}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
