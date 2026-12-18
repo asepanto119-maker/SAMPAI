@@ -8,7 +8,7 @@ import { fetchStatus, preferredMode, setMode as persistMode, type ServiceStatus 
 import { LocalDemoSource } from "./data/local";
 import { ServerSource } from "./data/server";
 import { api, getToken, setToken } from "./data/api-client";
-import type { DataMode, DataSource, NewDisputeRequest, PublicQuery, Snapshot } from "./data/source";
+import type { DataMode, DataSource, FollowUpDisputeRequest, NewDisputeRequest, PublicQuery, Snapshot } from "./data/source";
 import { EMPTY_SNAPSHOT } from "./data/source";
 import { detectAnomalies } from "./domain/rules";
 import { KELURAHAN, kelurahanByName } from "./seed/kelurahan";
@@ -54,6 +54,7 @@ interface AppCtx {
   ensureAnomalySummary(a: Anomaly, force?: boolean): Promise<void>;
   publicLookup(q: PublicQuery): ReturnType<DataSource["publicLookup"]>;
   createDispute(req: NewDisputeRequest): ReturnType<DataSource["createDispute"]>;
+  followUpDispute(req: FollowUpDisputeRequest): ReturnType<DataSource["followUpDispute"]>;
   updateDispute(id: string, patch: Parameters<DataSource["updateDispute"]>[1]): Promise<void>;
   logAccess(action: AccessAction, target: string): void;
   getPhoto(kind: "proof" | "dispute", id: string): Promise<string | null>;
@@ -374,6 +375,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const src = sourceRef.current;
       if (!src) return { ok: false, reason: "Sumber data belum siap. Muat ulang halaman." };
       return src.createDispute(req);
+    },
+    followUpDispute: async (req) => {
+      const src = sourceRef.current;
+      if (!src) return { ok: false, reason: "Sumber data belum siap. Muat ulang halaman." };
+      return src.followUpDispute(req);
     },
     updateDispute: async (id, patch) => {
       await sourceRef.current?.updateDispute(id, patch);

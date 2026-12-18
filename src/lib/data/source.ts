@@ -27,6 +27,12 @@ export interface NewDisputeRequest {
   photo_data_url: string | null;
 }
 
+export interface FollowUpDisputeRequest {
+  package_id: string;
+  dispute_id: string;
+  note: string;
+}
+
 export type ActionResult = { ok: true; pkg: Package } | { ok: false; reason: string; retryable?: boolean };
 
 export interface DataSource {
@@ -52,6 +58,7 @@ export interface DataSource {
   /** Akses publik warga */
   publicLookup(q: PublicQuery): Promise<PublicStatus[]>;
   createDispute(req: NewDisputeRequest): Promise<{ ok: true; ticket: string } | { ok: false; reason: string }>;
+  followUpDispute(req: FollowUpDisputeRequest): Promise<{ ok: true } | { ok: false; reason: string }>;
 
   /** Khusus Mode Demo */
   reset?(): Promise<void>;

@@ -5,14 +5,15 @@ import dynamic from "next/dynamic";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppData } from "@/lib/app-context";
-import { ANOMALY_TYPE_LABEL } from "@/lib/domain/rules";
+import { ANOMALY_TYPE_LABEL, isDelayed } from "@/lib/domain/rules";
 import { formatKoordinat, formatTanggal, formatWaktuLengkap, formatWita } from "@/lib/domain/format";
-import type { Anomaly, AnomalyAction, AnomalyStatus } from "@/lib/domain/types";
+import { KELURAHAN } from "@/lib/seed/kelurahan";
+import type { Anomaly, AnomalyAction, AnomalyStatus, AnomalyType } from "@/lib/domain/types";
 import { PageHeader } from "@/components/dinsos/PageHeader";
 import { PackageTrailDialog } from "@/components/dinsos/PackageTrailDialog";
 import { Badge, PackageCode } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Field, TextArea } from "@/components/ui/Field";
+import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState, LoadingState } from "@/components/ui/States";
 
@@ -45,13 +46,43 @@ function Anomali() {
   const params = useSearchParams();
   const router = useRouter();
   const [showResolved, setShowResolved] = useState(false);
-  const list = anomalies.filter((a) => showResolved || a.status !== "RESOLVED");
+  const [kel, setKel] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"" | AnomalyType>("");
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
+  const list = anomalies
+    .filter((a) => showResolved || a.status !== "RESOLVED")
+    .filter((a) => (!kel || a.kelurahan === kel) && (!typeFilter || a.type === typeFilter))
+    .filter((a) => !query || a.rule_summary.toLowerCase().includes(query) || a.affected_package_ids.some((id) => id.toLowerCase().includes(query)));
   const selectedId = params.get("id") ?? list[0]?.id ?? null;
   const selected = anomalies.find((a) => a.id === selectedId) ?? null;
 
   return (
     <div>
       <PageHeader title="Kejanggalan penyaluran" desc="Hasil aturan geospasial dan pemeriksaan foto bukti. Ringkasan disusun Gemini untuk dibaca cepat." />
+      <div className="mb-4 grid gap-3 rounded-lg border border-border bg-surface p-4 md:grid-cols-3">
+        <Field label="Kelurahan">
+          {(p) => (
+            <Select {...p} value={kel} onChange={(e) => setKel(e.target.value)}>
+              <option value="">Semua kelurahan</option>
+              {KELURAHAN.map((k) => <option key={k.id} value={k.name}>{k.name}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field label="Jenis kejanggalan">
+          {(p) => (
+            <Select {...p} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as "" | AnomalyType)}>
+              <option value="">Semua jenis</option>
+              {(Object.keys(ANOMALY_TYPE_LABEL) as AnomalyType[]).map((t) => (
+                <option key={t} value={t}>{ANOMALY_TYPE_LABEL[t]}</option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Cari kode paket atau temuan">
+          {(p) => <TextInput {...p} value={q} onChange={(e) => setQ(e.target.value)} placeholder="PKT-XXXX-XX atau kata kunci" />}
+        </Field>
+      </div>
       <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
         <section aria-labelledby="daftar-anomali" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
@@ -99,7 +130,7 @@ function Anomali() {
 }
 
 function Detail({ a, onDone }: { a: Anomaly; onDone: () => void }) {
-  const { pkgById, snapshot, ensureAnomalySummary, anomalyAction } = useAppData();
+  const { pkgById, snapshot, now, ensureAnomalySummary, anomalyAction } = useAppData();
   const [trail, setTrail] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -134,6 +165,16 @@ function Detail({ a, onDone }: { a: Anomaly; onDone: () => void }) {
           <span className="text-label-sm text-muted">
             {ANOMALY_TYPE_LABEL[a.type]} · Kel. {a.kelurahan}
           </span>
+          {pkgs.some((p) => isDelayed(p, now)) && (
+            <Link href="/dinsos/terlambat" className="inline-flex min-h-8 items-center gap-1 rounded-full bg-warning-soft px-3 text-label-sm text-on-warning-soft hover:underline">
+              <Icon name="schedule" size={14} /> Ada paket terlambat
+            </Link>
+          )}
+          {related.length > 0 && (
+            <Link href={`/dinsos/sanggah?id=${encodeURIComponent(related[0].id)}`} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-danger-soft px-3 text-label-sm text-on-danger-soft hover:underline">
+              <Icon name="report" size={14} /> {related.length} sanggah warga
+            </Link>
+          )}
         </div>
         <h2 id="detail-anomali" className="mt-2 text-headline-md text-navy">
           {a.rule_summary}

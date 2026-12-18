@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAppData } from "@/lib/app-context";
 import { delayMs, isDelayed, stageAgeMs } from "@/lib/domain/rules";
@@ -9,7 +10,7 @@ import type { PackageStatus } from "@/lib/domain/types";
 import { KELURAHAN } from "@/lib/seed/kelurahan";
 import { PageHeader } from "@/components/dinsos/PageHeader";
 import { PackageTrailDialog } from "@/components/dinsos/PackageTrailDialog";
-import { PackageCode, PriorityBadge, SimBadge } from "@/components/ui/Badge";
+import { Badge, PackageCode, PriorityBadge, SimBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, Select, TextInput } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/States";
@@ -115,6 +116,16 @@ export default function TerlambatPage() {
                     <span className="flex flex-wrap items-center gap-2">
                       {p.recipient_masked_name}
                       {p.priority_reason && <PriorityBadge reason={p.priority_reason} />}
+                      {p.has_anomaly && (
+                        <Link href="/dinsos/anomali" className="hover:underline">
+                          <Badge tone="danger" icon="warning">Kejanggalan</Badge>
+                        </Link>
+                      )}
+                      {p.sanggah_aktif && (
+                        <Link href="/dinsos/sanggah" className="hover:underline">
+                          <Badge tone="info" icon="report">Sanggah aktif</Badge>
+                        </Link>
+                      )}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">

@@ -4,15 +4,15 @@
 import { openDB, type IDBPDatabase } from "idb";
 import { generateSeed, SEED_VERSION } from "../seed/generate";
 import { DEMO_SALT, lookupKeyHash } from "../domain/hash";
-import { normalizePackageCode } from "../domain/codes";
+import { normalizePackageCode, normalizeTicketCode } from "../domain/codes";
 import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
 import { actionPhoto, buildFromAction, type PackageAction, type RecipientRequest } from "../domain/actions";
-import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package } from "../domain/types";
+import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package } from "../domain/types";
 import { newId } from "../domain/codes";
 import { kelurahanByName } from "../seed/kelurahan";
 import type { PhotoStats } from "../offline/queue";
 import { checkPhotoRemote, photoCheckByRules } from "./photo-check-client";
-import type { ActionResult, DataSource, NewDisputeRequest, PublicQuery, Snapshot } from "./source";
+import type { ActionResult, DataSource, FollowUpDisputeRequest, NewDisputeRequest, PublicQuery, Snapshot } from "./source";
 
 const DB_NAME = "sampai-demo";
 const STORES = ["packages", "logs", "anomalies", "disputes", "access_logs", "photos", "meta"] as const;
@@ -204,7 +204,26 @@ export class LocalDemoSource implements DataSource {
     const db = await this.open();
     const d = (await db.get("disputes", id)) as Dispute | undefined;
     if (!d) return;
-    const next = { ...d, ...patch, updated_at: Date.now() };
+    const now = Date.now();
+    const nextStatus = patch.status ?? d.status;
+    const trimmedNote = patch.response_note?.trim() ?? "";
+    const messages: DisputeMessage[] = [...(d.messages ?? [])];
+    if (trimmedNote || (patch.status && patch.status !== d.status)) {
+      messages.push({
+        id: newId("dmsg"),
+        sender: "DINSOS",
+        status_after: nextStatus,
+        note:
+          trimmedNote ||
+          (nextStatus === "DIPROSES"
+            ? "Laporan mulai diproses Dinas Sosial."
+            : nextStatus === "SELESAI"
+              ? "Sanggah ditandai selesai."
+              : "Status sanggah diperbarui."),
+        created_at: now,
+      });
+    }
+    const next: Dispute = { ...d, ...patch, messages, updated_at: now };
     await this.put("disputes", [next]);
     if (patch.status === "SELESAI") {
       const stillOpen = this.snap.disputes.some((x) => x.package_id === d.package_id && x.id !== id && x.status !== "SELESAI");
@@ -235,8 +254,14 @@ export class LocalDemoSource implements DataSource {
   async publicLookup(q: PublicQuery) {
     await this.start();
     if ("code" in q) {
-      const code = normalizePackageCode(q.code);
-      const p = code ? this.snap.packages.find((x) => x.id === code) : undefined;
+      const pkgCode = normalizePackageCode(q.code);
+      if (pkgCode) {
+        const p = this.snap.packages.find((x) => x.id === pkgCode);
+        return p ? [toPublicStatus(p, this.snap.logs, this.snap.disputes)] : [];
+      }
+      const ticketCode = normalizeTicketCode(q.code);
+      const disp = ticketCode ? this.snap.disputes.find((d) => d.id === ticketCode) : undefined;
+      const p = disp ? this.snap.packages.find((x) => x.id === disp.package_id) : undefined;
       return p ? [toPublicStatus(p, this.snap.logs, this.snap.disputes)] : [];
     }
     const hash = await lookupKeyHash(q.last4, q.kelurahan, DEMO_SALT);
@@ -259,6 +284,29 @@ export class LocalDemoSource implements DataSource {
     await this.put("packages", [{ ...pkg, sanggah_aktif: true }]);
     this.emit();
     return { ok: true as const, ticket: d.id };
+  }
+
+  async followUpDispute(req: FollowUpDisputeRequest) {
+    await this.start();
+    const pkgCode = normalizePackageCode(req.package_id);
+    const ticketCode = normalizeTicketCode(req.dispute_id);
+    const note = req.note.trim().slice(0, 400);
+    if (!pkgCode || !ticketCode) return { ok: false as const, reason: "Kode paket atau nomor tiket tidak valid." };
+    if (note.length < 5) return { ok: false as const, reason: "Tulis keterangan minimal 5 karakter." };
+    const db = await this.open();
+    const d = (await db.get("disputes", ticketCode)) as Dispute | undefined;
+    if (!d || d.package_id !== pkgCode) return { ok: false as const, reason: "Tiket sanggah tidak ditemukan." };
+    const now = Date.now();
+    const nextStatus: Dispute["status"] = d.status === "SELESAI" ? "DIPROSES" : d.status;
+    const messages: DisputeMessage[] = [
+      ...(d.messages ?? []),
+      { id: newId("dmsg"), sender: "WARGA", status_after: nextStatus !== d.status ? nextStatus : null, note, created_at: now },
+    ];
+    await this.put("disputes", [{ ...d, status: nextStatus, messages, updated_at: now }]);
+    const pkg = (await db.get("packages", pkgCode)) as Package | undefined;
+    if (pkg && !pkg.sanggah_aktif) await this.put("packages", [{ ...pkg, sanggah_aktif: true }]);
+    this.emit();
+    return { ok: true as const };
   }
 
   async reset() {
