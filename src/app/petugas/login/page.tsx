@@ -124,7 +124,7 @@ export default function LoginPage() {
                     <span className="block text-title-md">{r.label}</span>
                     <span className="block text-body-md text-muted">{r.hint}</span>
                   </span>
-                  <span className="text-label-lg text-primary">{busy === r.uid ? "Masuk…" : "Masuk"}</span>
+                  <span className="text-label-lg text-primary-strong">{busy === r.uid ? "Masuk…" : "Masuk"}</span>
                 </button>
               </li>
             ))}

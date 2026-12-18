@@ -14,7 +14,7 @@ const variants: Record<Variant, string> = {
   primary: "bg-primary text-on-primary hover:bg-primary-strong disabled:bg-[#c4cde3] disabled:text-[#323c58]",
   secondary:
     "bg-surface text-on-surface border border-border-strong hover:bg-primary-soft hover:border-primary disabled:text-[#5f6984] disabled:border-border disabled:bg-background",
-  ghost: "text-primary hover:bg-primary-soft disabled:text-[#5f6984]",
+  ghost: "text-primary-strong hover:bg-primary-soft disabled:text-[#5f6984]",
   danger: "bg-danger-strong text-on-danger-strong hover:bg-[#9a1a17] disabled:bg-[#e7b9b6] disabled:text-[#4d1210]",
   onNavy: "bg-navy-muted text-on-navy border border-[#3a4a80] hover:bg-[#263870]",
 };

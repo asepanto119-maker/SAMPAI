@@ -1,7 +1,7 @@
 # Rencana Implementasi SAMPAI
 
 Sumber: `prd.md` (v1.0), 17 layar Stitch + `sampai_design_system.md` + logo, skill `antislop` + `antislop-ui`.
-Status: **disetujui dengan penyesuaian (18 Des 2026) — sedang dikerjakan.**
+Status: **disetujui dengan penyesuaian (18 Des 2026). Tahap 0 sampai 9 selesai dikerjakan; lihat bagian Hasil verifikasi.**
 
 ---
 
@@ -69,7 +69,7 @@ Status: **disetujui dengan penyesuaian (18 Des 2026) — sedang dikerjakan.**
 
 ## Peta
 
-Leaflet + tile OpenStreetMap/CARTO sebagai bawaan (tanpa billing). Google Maps dipakai otomatis bila `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` diisi.
+Leaflet + tile OpenStreetMap sebagai bawaan (tanpa billing; tile CARTO kini meminta API key sehingga tidak dipakai). Google Maps dipakai otomatis bila `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` diisi.
 
 ## Penerapan antislop-ui terhadap desain Stitch
 
@@ -81,3 +81,14 @@ Leaflet + tile OpenStreetMap/CARTO sebagai bawaan (tanpa billing). Google Maps d
 - State kosong / memuat / galat menyebut penyebab + langkah berikutnya.
 - Badge pill hanya untuk status nyata.
 - Kata "tertahan" pada desain Stitch diganti ("lebih dari 24 jam di satu tahap").
+
+## Hasil verifikasi (18 Des 2026)
+
+- `npm run check`: lint, typecheck, 20 unit test, cek kata terlarang lulus. `next build` lulus.
+- Alur demo PRD §11 dijalankan di build produksi (Mode Demo): Gudang, Kelurahan, Agen (scan), bukti terima (verifikasi wajah simulasi, foto, GPS), lalu tab Dinsos berubah 85,6% ke 85,7% tanpa muat ulang dan diumumkan lewat aria-live.
+- Antrean offline: jadwal ulang saat sinyal disimulasikan terputus masuk antrean, terkirim otomatis saat online.
+- Asisten warga (mode tanpa Gemini): function calling ke data lokal berjalan, hanya data tersamar.
+- Lighthouse Accessibility 100 di 7 halaman publik (/, /petugas/login, /warga, /warga/sanggah, /warga/asisten, /warga/privasi, /dinsos). Best Practices 96 karena favicon 404 (sudah diperbaiki setelah pengukuran).
+- axe-core di halaman Dinsos (ringkasan, kejanggalan, terlambat, sanggah): temuan kontras sudah diperbaiki.
+
+**Belum terverifikasi:** mode Firebase dan Gemini (menunggu .env.local), pemindaian QR dengan kamera sungguhan, axe-core pada halaman Petugas yang perlu login.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Kebijakan privasi" };
+export const metadata: Metadata = { title: { absolute: "Kebijakan privasi · SAMPAI" } };
 
 export default function PrivasiPage() {
   return (

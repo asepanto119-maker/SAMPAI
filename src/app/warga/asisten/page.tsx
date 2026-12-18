@@ -112,7 +112,7 @@ function Asisten() {
               <div className="flex flex-wrap gap-2">
                 <SpeakButton text={b.text} />
                 {b.links?.map((l) => (
-                  <Link key={l.href} href={l.href} className="inline-flex min-h-12 items-center gap-1 rounded-md px-3 text-label-lg text-primary hover:bg-primary-soft">
+                  <Link key={l.href} href={l.href} className="inline-flex min-h-12 items-center gap-1 rounded-md px-3 text-label-lg text-primary-strong hover:bg-primary-soft">
                     {l.label}
                   </Link>
                 ))}

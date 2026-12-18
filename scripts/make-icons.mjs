@@ -11,6 +11,8 @@ for (const size of [192, 512]) {
 }
 await sharp(SRC).resize(180, 180).png().toFile("public/icons/apple-touch-icon.png");
 await sharp(SRC).resize(64, 64).png().toFile("src/app/icon.png");
+// favicon.ico berisi PNG 48 px (didukung semua peramban modern) agar permintaan /favicon.ico tidak 404
+await sharp(SRC).resize(48, 48).png().toFile("public/favicon.ico");
 
 // Tanda logo terpotong rapat untuk header (ditampilkan 32-40px).
 await sharp(SRC)

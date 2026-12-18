@@ -36,7 +36,7 @@ export function LocationRow({ loc }: { loc: ReturnType<typeof useLocation> }) {
           {loc.source === "simulasi" ? "Pakai GPS perangkat" : "Pakai lokasi simulasi"}
         </button>
         {loc.state === "gagal" && (
-          <button type="button" onClick={loc.retry} className="min-h-12 rounded-md px-3 text-label-lg text-primary hover:bg-primary-soft">
+          <button type="button" onClick={loc.retry} className="min-h-12 rounded-md px-3 text-label-lg text-primary-strong hover:bg-primary-soft">
             Coba lagi
           </button>
         )}

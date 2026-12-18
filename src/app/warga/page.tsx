@@ -69,10 +69,8 @@ function CekStatus() {
         </div>
 
         {tab === "kode" ? (
+          <div id="panel-kode" role="tabpanel" aria-labelledby="tab-kode">
           <form
-            id="panel-kode"
-            role="tabpanel"
-            aria-labelledby="tab-kode"
             className="flex flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault();
@@ -87,11 +85,10 @@ function CekStatus() {
             </Field>
             <Button type="submit" size="lg" icon="search" disabled={state.kind === "loading"}>Cek status</Button>
           </form>
+          </div>
         ) : (
+          <div id="panel-digit" role="tabpanel" aria-labelledby="tab-digit">
           <form
-            id="panel-digit"
-            role="tabpanel"
-            aria-labelledby="tab-digit"
             className="flex flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault();
@@ -114,6 +111,7 @@ function CekStatus() {
             </Field>
             <Button type="submit" size="lg" icon="search" disabled={state.kind === "loading"}>Cek status</Button>
           </form>
+          </div>
         )}
         <p className="mt-3 flex items-center gap-2 text-body-md text-muted">
           <Icon name="shield" size={18} /> NIK lengkap dan alamat tidak pernah ditampilkan (UU PDP).

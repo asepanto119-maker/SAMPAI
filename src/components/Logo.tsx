@@ -8,7 +8,7 @@ export function Logo({ size = 36, withText = true, sub }: { size?: number; withT
       {withText && (
         <span className="flex flex-col leading-tight">
           <span className="font-display text-title-md font-bold tracking-tight">SAMPAI</span>
-          {sub && <span className="text-label-sm font-medium opacity-85">{sub}</span>}
+          {sub && <span className="text-label-sm font-medium">{sub}</span>}
         </span>
       )}
     </span>
