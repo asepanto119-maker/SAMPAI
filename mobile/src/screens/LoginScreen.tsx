@@ -9,15 +9,23 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useApp } from "../context/AppContext";
 import { fetchServerStatus } from "../lib/api";
 import { normalizeServerUrl } from "../lib/storage";
 import { COLORS, MONO_FONT, RADIUS, SPACING } from "../theme";
-import { Banner, Card, PrimaryButton, SecondaryButton } from "../components/UI";
+import {
+  Banner,
+  Card,
+  GlassPill,
+  HeroBackdrop,
+  PrimaryButton,
+  SecondaryButton,
+} from "../components/UI";
 
 export function LoginScreen() {
+  const insets = useSafeAreaInsets();
   const { serverUrl, updateServerUrl, login } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,24 +73,38 @@ export function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + 20 }}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
-            <View style={styles.logoMark}>
-              <MaterialIcons name="local-shipping" size={28} color={COLORS.onNavy} />
-            </View>
-            <Text style={styles.brand}>SAMPAI Petugas</Text>
-            <Text style={styles.subtitle}>
-              Aplikasi lapangan untuk scan QR serah terima, rute antar, foto bukti terima, dan GPS real-time.
-            </Text>
+        <HeroBackdrop topInset={insets.top} bottomPadding={68}>
+          <View style={styles.heroBadgeRow}>
+            <GlassPill>
+              <View style={styles.statusDot} />
+              <Text style={styles.glassText}>SAMPAI · Kota Makassar</Text>
+            </GlassPill>
           </View>
 
+          <View style={styles.heroBrandRow}>
+            <View style={styles.logoMark}>
+              <MaterialIcons name="local-shipping" size={28} color={COLORS.onPrimary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.brand}>SAMPAI Petugas</Text>
+              <Text style={styles.subtitle}>
+                Scan QR serah terima, rute antar, foto bukti terima, dan GPS real-time.
+              </Text>
+            </View>
+          </View>
+        </HeroBackdrop>
+
+        <View style={styles.body}>
           <Card style={styles.formCard}>
-            <Text style={styles.formTitle}>Masuk akun petugas</Text>
+            <Text style={styles.formTitle}>Masuk Akun Petugas</Text>
 
             <View style={styles.field}>
               <Text style={styles.label}>Email petugas</Text>
@@ -126,8 +148,8 @@ export function LoginScreen() {
               onPress={() => setShowServerConfig((v) => !v)}
               style={styles.serverToggle}
             >
-              <MaterialIcons name="dns" size={18} color={COLORS.textMuted} />
-              <Text style={styles.serverToggleText}>
+              <MaterialIcons name="dns" size={18} color={COLORS.primary} />
+              <Text style={styles.serverToggleText} numberOfLines={1}>
                 Server: <Text style={styles.mono}>{urlInput}</Text>
               </Text>
               <MaterialIcons
@@ -156,6 +178,7 @@ export function LoginScreen() {
                 <SecondaryButton
                   title={testing ? "Mengecek koneksi..." : "Uji koneksi server"}
                   icon="wifi-tethering"
+                  compact
                   onPress={onTestServer}
                   disabled={testing}
                 />
@@ -169,63 +192,85 @@ export function LoginScreen() {
             ) : null}
           </Card>
 
-          <Text style={styles.footerNote}>
-            Khusus Petugas Gudang, Petugas Kelurahan, dan Agen Perlinsos. Warga dan Admin Dinsos tetap memakai web SAMPAI.
-          </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          <View style={styles.noteCard}>
+            <MaterialIcons name="info-outline" size={18} color={COLORS.primary} />
+            <Text style={styles.footerNote}>
+              Khusus Petugas Gudang, Petugas Kelurahan, dan Agen Perlinsos. Warga dan Admin Dinsos tetap memakai web SAMPAI.
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  screen: {
     flex: 1,
-    backgroundColor: COLORS.navy,
+    backgroundColor: COLORS.background,
   },
-  scroll: {
-    flexGrow: 1,
-    padding: SPACING.lg,
-    justifyContent: "center",
-    gap: SPACING.lg,
+  heroBadgeRow: {
+    flexDirection: "row",
+    marginBottom: SPACING.lg,
   },
-  hero: {
-    gap: SPACING.sm,
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.warning,
+  },
+  glassText: {
+    color: COLORS.onNavy,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  heroBrandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
   },
   logoMark: {
-    width: 52,
-    height: 52,
-    borderRadius: RADIUS.md,
+    width: 58,
+    height: 58,
+    borderRadius: 20,
     backgroundColor: COLORS.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   brand: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: "800",
     color: COLORS.onNavy,
     letterSpacing: -0.4,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13,
+    lineHeight: 19,
     color: COLORS.onNavyMuted,
+    marginTop: 2,
+  },
+  body: {
+    paddingHorizontal: SPACING.lg,
+    gap: SPACING.md,
   },
   formCard: {
+    marginTop: -44,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.xl,
     gap: SPACING.md,
   },
   formTitle: {
     fontSize: 20,
-    fontWeight: "700",
-    color: COLORS.text,
+    fontWeight: "800",
+    color: COLORS.navy,
   },
   field: {
     gap: 6,
   },
   label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: COLORS.text,
+    fontSize: 13,
+    fontWeight: "700",
+    color: COLORS.navy,
   },
   helper: {
     fontSize: 12,
@@ -233,25 +278,29 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   input: {
-    minHeight: 48,
+    minHeight: 50,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
+    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
-    fontSize: 16,
+    fontSize: 15,
     color: COLORS.text,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceAlt,
   },
   serverToggle: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingTop: SPACING.xs,
+    gap: 8,
+    backgroundColor: COLORS.primaryTint,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: RADIUS.full,
   },
   serverToggleText: {
     flex: 1,
     fontSize: 12,
     color: COLORS.textMuted,
+    fontWeight: "600",
   },
   mono: {
     fontFamily: MONO_FONT,
@@ -263,10 +312,18 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
+  noteCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    backgroundColor: COLORS.primaryTint,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+  },
   footerNote: {
+    flex: 1,
     fontSize: 12,
     lineHeight: 18,
-    color: COLORS.onNavyMuted,
-    textAlign: "center",
+    color: COLORS.textMuted,
   },
 });

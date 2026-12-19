@@ -1,20 +1,23 @@
-import { Platform } from "react-native";
+import { Platform, type ViewStyle } from "react-native";
 
-// Sistem warna mengikuti DESIGN.md SAMPAI (civic-tech, datar, kontras tinggi di luar ruang)
+// Sistem warna bawaan SAMPAI (DESIGN.md) dengan tata letak modern sesuai tema referensi
 export const COLORS = {
   primary: "#1E5BEF",
   primaryStrong: "#1747C4",
   onPrimary: "#FFFFFF",
   primarySoft: "#DCE7FF",
+  primaryTint: "#EDF3FF",
   onPrimarySoft: "#0B1D51",
 
   navy: "#0B1D51",
   onNavy: "#FFFFFF",
   navyMuted: "#1D2D61",
+  navyLight: "#16327A",
   onNavyMuted: "#C9D4F5",
 
   background: "#F4F7FF",
   surface: "#FFFFFF",
+  surfaceAlt: "#F8FAFF",
   text: "#1B2440",
   textMuted: "#4F5A78",
   border: "#DCE7FF",
@@ -41,15 +44,57 @@ export const SPACING = {
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 24,
+  xl: 20,
+  xxl: 28,
 } as const;
 
 export const RADIUS = {
-  sm: 6,
-  md: 10,
-  lg: 14,
+  sm: 10,
+  md: 16,
+  lg: 22,
+  xl: 28,
+  hero: 32,
   full: 999,
 } as const;
+
+export const SHADOWS: Record<"card" | "floating" | "subtle", ViewStyle> = {
+  card: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: "#0B1D51",
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.08,
+      shadowRadius: 16,
+    },
+    android: {
+      elevation: 4,
+    },
+    default: {},
+  })!,
+  floating: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: "#0B1D51",
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.22,
+      shadowRadius: 20,
+    },
+    android: {
+      elevation: 10,
+    },
+    default: {},
+  })!,
+  subtle: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: "#0B1D51",
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+    },
+    android: {
+      elevation: 2,
+    },
+    default: {},
+  })!,
+};
 
 export const MONO_FONT = Platform.select({
   ios: "Menlo",

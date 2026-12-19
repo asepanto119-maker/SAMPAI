@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useApp } from "../context/AppContext";
 import { useLiveLocation } from "../lib/useLiveLocation";
@@ -25,14 +26,18 @@ import { getRouteOrder, saveRouteOrder } from "../lib/storage";
 import type { RootStackParamList } from "../navigation";
 import type { Package, RecipientLocation } from "../types";
 import { COLORS, MONO_FONT, RADIUS, SPACING } from "../theme";
+import { FLOATING_BAR_CLEARANCE } from "../components/FloatingTabBar";
 import {
   Badge,
   Banner,
   Card,
   EmptyBox,
+  GlassPill,
+  HeroBackdrop,
   PackageCodePill,
   PrimaryButton,
   PriorityBadge,
+  ProgressBar,
   SecondaryButton,
 } from "../components/UI";
 
@@ -43,6 +48,7 @@ interface StopItem {
 }
 
 export function RouteScreen() {
+  const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const stackNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, snapshot, locById, now, syncing, syncNow } = useApp();
@@ -102,7 +108,9 @@ export function RouteScreen() {
         const doneIds = stops.filter((s) => s.done).map((s) => s.pkg.id);
         const pendingIds = nearestNeighborOrder(
           origin,
-          stops.filter((s) => !s.done).map((s) => ({ id: s.pkg.id, lat: s.loc.lat, lng: s.loc.lng })),
+          stops
+            .filter((s) => !s.done)
+            .map((s) => ({ id: s.pkg.id, lat: s.loc.lat, lng: s.loc.lng })),
         );
         setOrder([...pendingIds, ...doneIds]);
       }
@@ -124,12 +132,18 @@ export function RouteScreen() {
 
   if (user.role !== "agen_perlinsos") {
     return (
-      <View style={[styles.screen, { padding: SPACING.lg }]}>
-        <EmptyBox
-          icon="alt-route"
-          title="Rute khusus Agen Perlinsos"
-          body="Daftar titik rumah penerima hanya ditampilkan untuk Agen Perlinsos yang sedang mengantar paket."
-        />
+      <View style={styles.screen}>
+        <HeroBackdrop topInset={insets.top} bottomPadding={26}>
+          <Text style={styles.heroTitle}>Rute Pengantaran</Text>
+          <Text style={styles.heroSub}>Khusus Agen Perlinsos di lapangan</Text>
+        </HeroBackdrop>
+        <View style={styles.body}>
+          <EmptyBox
+            icon="alt-route"
+            title="Rute khusus Agen Perlinsos"
+            body="Daftar titik rumah penerima hanya ditampilkan untuk Agen Perlinsos yang sedang mengantar paket."
+          />
+        </View>
       </View>
     );
   }
@@ -139,6 +153,7 @@ export function RouteScreen() {
     .map((id) => byId.get(id))
     .filter((s): s is StopItem => Boolean(s));
   const pending = ordered.filter((s) => !s.done);
+  const doneCount = ordered.length - pending.length;
   const totalRemainingM = routeLengthM(
     gps.point,
     pending.map((s) => s.loc),
@@ -150,7 +165,9 @@ export function RouteScreen() {
     const doneIds = stops.filter((s) => s.done).map((s) => s.pkg.id);
     const pendingIds = nearestNeighborOrder(
       origin,
-      stops.filter((s) => !s.done).map((s) => ({ id: s.pkg.id, lat: s.loc.lat, lng: s.loc.lng })),
+      stops
+        .filter((s) => !s.done)
+        .map((s) => ({ id: s.pkg.id, lat: s.loc.lat, lng: s.loc.lng })),
     );
     setOrder([...pendingIds, ...doneIds]);
   };
@@ -167,7 +184,7 @@ export function RouteScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + FLOATING_BAR_CLEARANCE }}
       refreshControl={
         <RefreshControl
           refreshing={syncing}
@@ -175,149 +192,216 @@ export function RouteScreen() {
             void gps.refresh();
             void syncNow(false);
           }}
-          tintColor={COLORS.primary}
+          tintColor={COLORS.onNavy}
+          colors={[COLORS.primary]}
         />
       }
     >
-      <Card style={{ gap: SPACING.sm }}>
-        <View style={styles.summaryTop}>
+      <HeroBackdrop topInset={insets.top} bottomPadding={58}>
+        <View style={styles.heroTopRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Rute antar hari ini</Text>
-            <Text style={styles.sub}>
-              {pending.length} tujuan tersisa · {ordered.length - pending.length} selesai
-              {gps.point && pending.length > 0 ? ` · estimasi ${formatJarak(totalRemainingM)}` : ""}
+            <Text style={styles.heroTitle}>Rute Antar</Text>
+            <Text style={styles.heroSub}>
+              {user.kelurahan ? `Wilayah Kel. ${user.kelurahan}` : "Pengantaran Hari Ini"}
             </Text>
           </View>
-          <Badge
-            label={gps.status === "siap" ? "GPS Real-time" : "Mencari GPS"}
-            tone={gps.status === "siap" ? "success" : "warning"}
-            icon={gps.status === "siap" ? "gps-fixed" : "gps-not-fixed"}
-          />
+          <GlassPill onPress={() => void gps.refresh()}>
+            <MaterialIcons
+              name={gps.status === "siap" ? "gps-fixed" : "gps-not-fixed"}
+              size={15}
+              color={gps.status === "siap" ? COLORS.warning : COLORS.onNavyMuted}
+            />
+            <Text style={styles.glassText}>
+              {gps.status === "siap" ? "GPS Aktif" : "Cari GPS"}
+            </Text>
+          </GlassPill>
         </View>
+      </HeroBackdrop>
 
-        {gps.point ? (
-          <Text style={styles.coords}>
-            Posisi Anda: {gps.point.lat.toFixed(5)}, {gps.point.lng.toFixed(5)}
-            {gps.point.accuracy_m ? ` (±${gps.point.accuracy_m} m)` : ""}
-          </Text>
-        ) : gps.error ? (
-          <Banner tone="warning" text={gps.error} />
+      <View style={styles.body}>
+        {/* Kartu Ringkasan Rute Melayang */}
+        <Card style={styles.summaryCard}>
+          <View style={styles.summaryRow}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <View style={styles.metricLine}>
+                <Text style={styles.metricBig}>{pending.length} Tujuan</Text>
+                {gps.point && pending.length > 0 ? (
+                  <Badge label={`Est. ${formatJarak(totalRemainingM)}`} tone="primary" />
+                ) : null}
+              </View>
+              <Text style={styles.sub}>
+                {doneCount} selesai · {ordered.length} total titik hari ini
+              </Text>
+            </View>
+          </View>
+
+          <ProgressBar
+            ratio={ordered.length > 0 ? doneCount / ordered.length : 0}
+            trackColor={COLORS.primarySoft}
+            fillColor={COLORS.success}
+            height={9}
+          />
+
+          {gps.point ? (
+            <Text style={styles.coords}>
+              GPS: {gps.point.lat.toFixed(5)}, {gps.point.lng.toFixed(5)}
+              {gps.point.accuracy_m ? ` (±${gps.point.accuracy_m} m)` : ""}
+            </Text>
+          ) : gps.error ? (
+            <Banner tone="warning" text={gps.error} />
+          ) : null}
+
+          <View style={styles.topBtns}>
+            <SecondaryButton
+              title="Urutkan terdekat"
+              icon="near-me"
+              compact
+              onPress={reSortNearest}
+              disabled={!stops.length}
+              style={{ flex: 1 }}
+            />
+            <SecondaryButton
+              title="Perbarui GPS"
+              icon="my-location"
+              compact
+              onPress={() => void gps.refresh()}
+            />
+          </View>
+        </Card>
+
+        {withoutLoc > 0 ? (
+          <Banner
+            tone="info"
+            text={`${withoutLoc} paket belum memiliki titik rumah di database.`}
+          />
         ) : null}
 
-        <View style={styles.topBtns}>
-          <SecondaryButton
-            title="Urutkan terdekat"
-            icon="near-me"
-            onPress={reSortNearest}
-            disabled={!stops.length}
-            style={{ flex: 1 }}
+        {ordered.length === 0 ? (
+          <EmptyBox
+            icon="map"
+            title="Belum ada rute hari ini"
+            body="Ambil paket di kantor kelurahan lewat tombol Scan QR biru di kanan bawah agar titik antaran muncul di sini."
           />
-          <SecondaryButton
-            title="Perbarui GPS"
-            icon="my-location"
-            onPress={() => void gps.refresh()}
-          />
-        </View>
-      </Card>
-
-      {withoutLoc > 0 ? (
-        <Banner
-          tone="info"
-          text={`${withoutLoc} paket belum memiliki titik rumah di database.`}
-        />
-      ) : null}
-
-      {ordered.length === 0 ? (
-        <EmptyBox
-          icon="map"
-          title="Belum ada rute hari ini"
-          body="Ambil paket di kantor kelurahan lewat menu Scan QR agar titik antaran muncul di sini."
-        />
-      ) : (
-        ordered.map((item, idx) => {
-          const dist = gps.point ? Math.round(distanceM(gps.point, item.loc)) : null;
-          const withinRange = dist !== null && dist <= RADIUS_ANTAR_M;
-          return (
-            <Card
-              key={item.pkg.id}
-              style={[
-                styles.stopCard,
-                item.done && { opacity: 0.72 },
-                withinRange && !item.done && { borderColor: COLORS.success, borderWidth: 2 },
-              ]}
-            >
-              <View style={styles.stopHeader}>
-                <View style={[styles.numBadge, item.done && { backgroundColor: COLORS.success }]}>
-                  <Text style={styles.numText}>{idx + 1}</Text>
-                </View>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <View style={styles.badgeRow}>
-                    <PackageCodePill code={item.pkg.id} />
-                    {item.pkg.priority_reason ? (
-                      <PriorityBadge reason={item.pkg.priority_reason} />
-                    ) : null}
+        ) : (
+          ordered.map((item, idx) => {
+            const dist = gps.point ? Math.round(distanceM(gps.point, item.loc)) : null;
+            const withinRange = dist !== null && dist <= RADIUS_ANTAR_M;
+            const cardBg = item.done
+              ? COLORS.surface
+              : withinRange
+                ? COLORS.successSoft
+                : COLORS.surface;
+            return (
+              <Card
+                key={item.pkg.id}
+                style={[
+                  styles.stopCard,
+                  { backgroundColor: cardBg },
+                  item.done && { opacity: 0.72 },
+                  withinRange && !item.done && { borderColor: COLORS.success, borderWidth: 1.5 },
+                ]}
+              >
+                <View style={styles.stopHeader}>
+                  <View
+                    style={[
+                      styles.numBadge,
+                      item.done && { backgroundColor: COLORS.success },
+                      withinRange && !item.done && { backgroundColor: COLORS.success },
+                    ]}
+                  >
                     {item.done ? (
-                      <Badge label="Selesai" tone="success" icon="check-circle" />
-                    ) : dist !== null ? (
-                      <Badge
-                        label={withinRange ? `${formatJarak(dist)} · Siap antar` : formatJarak(dist)}
-                        tone={withinRange ? "success" : "primary"}
-                        icon="place"
+                      <MaterialIcons name="check" size={18} color={COLORS.onPrimary} />
+                    ) : (
+                      <Text style={styles.numText}>{idx + 1}</Text>
+                    )}
+                  </View>
+
+                  <View style={{ flex: 1, gap: 5 }}>
+                    <View style={styles.badgeRow}>
+                      <PackageCodePill
+                        code={item.pkg.id}
+                        surface={withinRange && !item.done ? "white" : "soft"}
                       />
+                      {item.pkg.priority_reason ? (
+                        <PriorityBadge
+                          reason={item.pkg.priority_reason}
+                          surface={withinRange && !item.done ? "white" : "soft"}
+                        />
+                      ) : null}
+                      {item.done ? (
+                        <Badge label="Selesai" tone="success" icon="check-circle" />
+                      ) : dist !== null ? (
+                        <Badge
+                          label={withinRange ? `${formatJarak(dist)} · Siap antar` : formatJarak(dist)}
+                          tone={withinRange ? "success" : "primary"}
+                          surface={withinRange ? "white" : "soft"}
+                          icon="place"
+                        />
+                      ) : null}
+                    </View>
+                    <Text style={styles.name}>{item.pkg.recipient_masked_name}</Text>
+                  </View>
+
+                  <View style={styles.reorderCol}>
+                    <Pressable
+                      onPress={() => move(item.pkg.id, -1)}
+                      disabled={idx === 0}
+                      accessibilityLabel="Naikkan urutan"
+                      style={[styles.arrowBtn, idx === 0 && { opacity: 0.3 }]}
+                    >
+                      <MaterialIcons name="keyboard-arrow-up" size={20} color={COLORS.navy} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => move(item.pkg.id, 1)}
+                      disabled={idx === ordered.length - 1}
+                      accessibilityLabel="Turunkan urutan"
+                      style={[styles.arrowBtn, idx === ordered.length - 1 && { opacity: 0.3 }]}
+                    >
+                      <MaterialIcons name="keyboard-arrow-down" size={20} color={COLORS.navy} />
+                    </Pressable>
+                  </View>
+                </View>
+
+                <View style={styles.addressBox}>
+                  <MaterialIcons name="place" size={16} color={COLORS.primary} style={{ marginTop: 1 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.address}>{item.loc.patokan || item.loc.alamat_teks}</Text>
+                    {item.loc.patokan && item.loc.alamat_teks ? (
+                      <Text style={styles.sub}>{item.loc.alamat_teks}</Text>
                     ) : null}
                   </View>
-                  <Text style={styles.name}>{item.pkg.recipient_masked_name}</Text>
                 </View>
 
-                <View style={styles.reorderCol}>
-                  <Pressable
-                    onPress={() => move(item.pkg.id, -1)}
-                    disabled={idx === 0}
-                    style={[styles.arrowBtn, idx === 0 && { opacity: 0.3 }]}
-                  >
-                    <MaterialIcons name="keyboard-arrow-up" size={22} color={COLORS.navy} />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => move(item.pkg.id, 1)}
-                    disabled={idx === ordered.length - 1}
-                    style={[styles.arrowBtn, idx === ordered.length - 1 && { opacity: 0.3 }]}
-                  >
-                    <MaterialIcons name="keyboard-arrow-down" size={22} color={COLORS.navy} />
-                  </Pressable>
-                </View>
-              </View>
-
-              <Text style={styles.address}>{item.loc.patokan || item.loc.alamat_teks}</Text>
-              {item.loc.patokan && item.loc.alamat_teks ? (
-                <Text style={styles.sub}>{item.loc.alamat_teks}</Text>
-              ) : null}
-
-              {!item.done ? (
-                <View style={styles.actionRow}>
-                  <SecondaryButton
-                    title="Navigasi Maps"
-                    icon="directions"
-                    onPress={() =>
-                      void openMapNavigation(
-                        item.loc.lat,
-                        item.loc.lng,
-                        `${item.pkg.id} ${item.pkg.recipient_masked_name}`,
-                      )
-                    }
-                    style={{ flex: 1 }}
-                  />
-                  <PrimaryButton
-                    title="Bukti terima"
-                    icon="fact-check"
-                    onPress={() => stackNav.navigate("Deliver", { packageId: item.pkg.id })}
-                    style={{ flex: 1, minHeight: 48 }}
-                  />
-                </View>
-              ) : null}
-            </Card>
-          );
-        })
-      )}
+                {!item.done ? (
+                  <View style={styles.actionRow}>
+                    <SecondaryButton
+                      title="Navigasi Maps"
+                      icon="directions"
+                      compact
+                      onPress={() =>
+                        void openMapNavigation(
+                          item.loc.lat,
+                          item.loc.lng,
+                          `${item.pkg.id} ${item.pkg.recipient_masked_name}`,
+                        )
+                      }
+                      style={{ flex: 1 }}
+                    />
+                    <PrimaryButton
+                      title="Bukti terima"
+                      icon="fact-check"
+                      tone={withinRange ? "success" : "primary"}
+                      compact
+                      onPress={() => stackNav.navigate("Deliver", { packageId: item.pkg.id })}
+                      style={{ flex: 1 }}
+                    />
+                  </View>
+                ) : null}
+              </Card>
+            );
+          })
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -327,25 +411,56 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  content: {
-    padding: SPACING.lg,
-    gap: SPACING.md,
-    paddingBottom: 32,
-  },
-  summaryTop: {
+  heroTopRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: SPACING.sm,
   },
-  title: {
-    fontSize: 18,
+  heroTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: COLORS.onNavy,
+    letterSpacing: -0.2,
+  },
+  heroSub: {
+    fontSize: 13,
+    color: COLORS.onNavyMuted,
+    marginTop: 2,
+  },
+  glassText: {
+    color: COLORS.onNavy,
+    fontSize: 12,
     fontWeight: "700",
-    color: COLORS.text,
+  },
+  body: {
+    paddingHorizontal: SPACING.lg,
+    gap: SPACING.md,
+  },
+  summaryCard: {
+    marginTop: -40,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  metricLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  metricBig: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: COLORS.navy,
   },
   sub: {
     fontSize: 13,
     color: COLORS.textMuted,
-    marginTop: 2,
   },
   coords: {
     fontFamily: MONO_FONT,
@@ -355,9 +470,9 @@ const styles = StyleSheet.create({
   topBtns: {
     flexDirection: "row",
     gap: SPACING.sm,
-    marginTop: 4,
   },
   stopCard: {
+    borderRadius: RADIUS.lg,
     gap: SPACING.sm,
   },
   stopHeader: {
@@ -366,8 +481,8 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   numBadge: {
-    width: 30,
-    height: 30,
+    width: 34,
+    height: 34,
     borderRadius: RADIUS.full,
     backgroundColor: COLORS.navy,
     alignItems: "center",
@@ -387,28 +502,36 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 16,
-    fontWeight: "700",
-    color: COLORS.text,
+    fontWeight: "800",
+    color: COLORS.navy,
+  },
+  addressBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: RADIUS.sm,
+    padding: 10,
   },
   address: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 13,
+    fontWeight: "700",
     color: COLORS.text,
   },
   reorderCol: {
     gap: 4,
   },
   arrowBtn: {
-    width: 34,
-    height: 30,
+    width: 32,
+    height: 28,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.primaryTint,
     alignItems: "center",
     justifyContent: "center",
   },
   actionRow: {
     flexDirection: "row",
     gap: SPACING.sm,
-    marginTop: 4,
+    marginTop: 2,
   },
 });
