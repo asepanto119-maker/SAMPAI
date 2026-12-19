@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/States";
 
 const PAGE = 25;
 
-export function DeliveryAddressEditor() {
+export function DeliveryAddressEditor({ stacked = false }: { stacked?: boolean } = {}) {
   const { user, mode, snapshot, locById, saveLocation, logAccess } = useAppData();
   const isKelurahan = user?.role === "petugas_kelurahan";
   const fixedKel = isKelurahan ? user?.kelurahan ?? "" : "";
@@ -33,6 +33,7 @@ export function DeliveryAddressEditor() {
 
   const [viewLoc, setViewLoc] = useState<{ pkg: Package; loc: RecipientLocation } | null>(null);
   const [serverFilledIds, setServerFilledIds] = useState<Set<string>>(new Set());
+  const [locLoaded, setLocLoaded] = useState(!(isKelurahan && mode === "server"));
 
   const [q, setQ] = useState("");
   const [kel, setKel] = useState(fixedKel);
@@ -45,13 +46,21 @@ export function DeliveryAddressEditor() {
   // Petugas kelurahan di mode server tidak menerima koordinat di snapshot;
   // ambil hanya daftar package_id yang sudah punya lokasi agar indikator tetap akurat.
   useEffect(() => {
-    if (!isKelurahan || mode !== "server") return;
+    if (!isKelurahan || mode !== "server") {
+      setLocLoaded(true);
+      return;
+    }
     let active = true;
     api<{ ids: string[] }>("/api/paket/lokasi")
       .then((r) => {
-        if (active) setServerFilledIds(new Set(r.ids));
+        if (active) {
+          setServerFilledIds(new Set(r.ids));
+          setLocLoaded(true);
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setLocLoaded(true);
+      });
     return () => {
       active = false;
     };
@@ -167,7 +176,7 @@ export function DeliveryAddressEditor() {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[460px_1fr]">
+    <div className={stacked ? "flex flex-col gap-6" : "grid gap-6 xl:grid-cols-[460px_1fr]"}>
       <section
         ref={editorRef}
         tabIndex={-1}
@@ -261,7 +270,11 @@ export function DeliveryAddressEditor() {
           <h2 id="daftar-penerima" className="text-headline-md">
             Daftar penerima ({formatAngka(list.length)})
           </h2>
-          {incompleteCount > 0 ? (
+          {!locLoaded ? (
+            <Badge tone="neutral" icon="schedule">
+              Memuat status alamat…
+            </Badge>
+          ) : incompleteCount > 0 ? (
             <Badge tone="warning" icon="schedule">
               {formatAngka(incompleteCount)} alamat belum diisi
             </Badge>
@@ -375,69 +388,110 @@ export function DeliveryAddressEditor() {
           </div>
         ) : (
           <>
-            <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="w-full min-w-[740px] text-left text-body-md">
-                <thead className="border-b border-border bg-background text-label-sm text-muted">
-                  <tr>
-                    <th scope="col" className="px-4 py-3">Kode paket</th>
-                    <th scope="col" className="px-4 py-3">Penerima</th>
-                    <th scope="col" className="px-4 py-3">Wilayah</th>
-                    <th scope="col" className="px-4 py-3">Status paket</th>
-                    <th scope="col" className="px-4 py-3">Status alamat</th>
-                    <th scope="col" className="px-4 py-3">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {shown.map((p) => {
-                    const complete = hasAddress(p.id);
-                    const loc = locById.get(p.id);
-                    return (
-                      <tr key={p.id} className={selected?.id === p.id ? "bg-primary-soft/50" : undefined}>
-                        <td className="px-4 py-2">
+            {stacked ? (
+              <ul className="mt-3 flex flex-col gap-3">
+                {shown.map((p) => {
+                  const complete = hasAddress(p.id);
+                  return (
+                    <li
+                      key={p.id}
+                      className={`flex flex-col gap-2 rounded-lg border p-3 ${
+                        selected?.id === p.id ? "border-primary bg-primary-soft/50" : "border-border bg-surface"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <PackageCode code={p.id} size="sm" />
-                          {p.manual_entry && <Badge tone="info" className="ml-1">Impor Perlinsos</Badge>}
-                        </td>
-                        <td className="px-4 py-2">{p.recipient_masked_name}</td>
-                        <td className="px-4 py-2">Kel. {p.kelurahan} · {p.rt_rw}</td>
-                        <td className="px-4 py-2">{STATUS_LABEL[p.status]}</td>
-                        <td className="px-4 py-2">
-                          {complete ? (
-                            <Badge tone="success" icon="check_circle">Alamat lengkap</Badge>
-                          ) : (
-                            <Badge tone="warning" icon="schedule">Alamat belum diisi</Badge>
-                          )}
-                        </td>
-                        <td className="px-4 py-2">
-                          <div className="flex flex-wrap items-center gap-1">
-                            <Button
-                              variant={complete ? "ghost" : "secondary"}
-                              icon="edit_location"
-                              aria-label={`${complete ? "Ubah" : "Isi"} alamat pengantaran ${p.recipient_masked_name}, paket ${p.id}`}
-                              onClick={() => selectRecipient(p)}
-                            >
-                              {complete ? "Ubah" : "Isi alamat"}
-                            </Button>
-                            {!isKelurahan && loc && (
-                              <Button
-                                variant="ghost"
-                                icon="location_on"
-                                aria-label={`Lihat lokasi rumah ${p.recipient_masked_name}, paket ${p.id}`}
-                                onClick={() => {
-                                  setViewLoc({ pkg: p, loc });
-                                  logAccess("LIHAT_LOKASI_PENERIMA", `Lokasi ${p.id}`);
-                                }}
-                              >
-                                Lihat
-                              </Button>
+                          {p.manual_entry && <Badge tone="info">Impor Perlinsos</Badge>}
+                        </div>
+                        {complete ? (
+                          <Badge tone="success" icon="check_circle">Alamat lengkap</Badge>
+                        ) : (
+                          <Badge tone="warning" icon="schedule">Alamat belum diisi</Badge>
+                        )}
+                      </div>
+                      <p className="text-body-md font-medium">{p.recipient_masked_name}</p>
+                      <p className="text-body-md text-muted">
+                        Kel. {p.kelurahan} · {p.rt_rw} · {STATUS_LABEL[p.status]}
+                      </p>
+                      <Button
+                        variant={complete ? "secondary" : "primary"}
+                        icon="edit_location"
+                        aria-label={`${complete ? "Ubah" : "Isi"} alamat pengantaran ${p.recipient_masked_name}, paket ${p.id}`}
+                        onClick={() => selectRecipient(p)}
+                        className="self-start"
+                      >
+                        {complete ? "Ubah alamat" : "Isi alamat"}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
+                <table className="w-full min-w-[740px] text-left text-body-md">
+                  <thead className="border-b border-border bg-background text-label-sm text-muted">
+                    <tr>
+                      <th scope="col" className="px-4 py-3">Kode paket</th>
+                      <th scope="col" className="px-4 py-3">Penerima</th>
+                      <th scope="col" className="px-4 py-3">Wilayah</th>
+                      <th scope="col" className="px-4 py-3">Status paket</th>
+                      <th scope="col" className="px-4 py-3">Status alamat</th>
+                      <th scope="col" className="px-4 py-3">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {shown.map((p) => {
+                      const complete = hasAddress(p.id);
+                      const loc = locById.get(p.id);
+                      return (
+                        <tr key={p.id} className={selected?.id === p.id ? "bg-primary-soft/50" : undefined}>
+                          <td className="px-4 py-2">
+                            <PackageCode code={p.id} size="sm" />
+                            {p.manual_entry && <Badge tone="info" className="ml-1">Impor Perlinsos</Badge>}
+                          </td>
+                          <td className="px-4 py-2">{p.recipient_masked_name}</td>
+                          <td className="px-4 py-2">Kel. {p.kelurahan} · {p.rt_rw}</td>
+                          <td className="px-4 py-2">{STATUS_LABEL[p.status]}</td>
+                          <td className="px-4 py-2">
+                            {complete ? (
+                              <Badge tone="success" icon="check_circle">Alamat lengkap</Badge>
+                            ) : (
+                              <Badge tone="warning" icon="schedule">Alamat belum diisi</Badge>
                             )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                          <td className="px-4 py-2">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <Button
+                                variant={complete ? "ghost" : "secondary"}
+                                icon="edit_location"
+                                aria-label={`${complete ? "Ubah" : "Isi"} alamat pengantaran ${p.recipient_masked_name}, paket ${p.id}`}
+                                onClick={() => selectRecipient(p)}
+                              >
+                                {complete ? "Ubah" : "Isi alamat"}
+                              </Button>
+                              {!isKelurahan && loc && (
+                                <Button
+                                  variant="ghost"
+                                  icon="location_on"
+                                  aria-label={`Lihat lokasi rumah ${p.recipient_masked_name}, paket ${p.id}`}
+                                  onClick={() => {
+                                    setViewLoc({ pkg: p, loc });
+                                    logAccess("LIHAT_LOKASI_PENERIMA", `Lokasi ${p.id}`);
+                                  }}
+                                >
+                                  Lihat
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
             <nav aria-label="Halaman daftar penerima" className="mt-3 flex items-center justify-between gap-2">
               <Button variant="secondary" icon="chevron_left" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                 Sebelumnya

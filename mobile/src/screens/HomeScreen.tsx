@@ -637,6 +637,41 @@ export function HomeScreen() {
         {/* Konten Petugas Kelurahan */}
         {kelurahanData ? (
           <>
+            <Pressable
+              onPress={() => stackNav.navigate("Address")}
+              accessibilityRole="button"
+              accessibilityLabel="Buka Data Alamat Pengantaran"
+              style={({ pressed }) => [
+                {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  minHeight: 64,
+                  padding: SPACING.md,
+                  borderRadius: RADIUS.lg,
+                  backgroundColor: COLORS.surface,
+                  borderWidth: 1,
+                  borderColor: COLORS.border,
+                },
+                pressed && { opacity: 0.85 },
+              ]}
+            >
+              <IconSquare
+                icon="edit-location"
+                bg={COLORS.primaryTint}
+                color={COLORS.primary}
+                size={42}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: COLORS.navy }}>
+                  Data Alamat Pengantaran
+                </Text>
+                <Text style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>
+                  Lengkapi lokasi rumah dan patokan penerima dari Perlinsos
+                </Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+            </Pressable>
             <SimplePackageList
               title="Dari Gudang"
               subtitle="Scan QR saat paket tiba di kantor kelurahan."

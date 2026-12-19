@@ -28,7 +28,7 @@ export default function PetugasAlamatPage() {
           Kel. {user.kelurahan}. Lengkapi lokasi rumah dan patokan untuk penerima yang sudah ada di daftar dari Perlinsos (data simulasi). Paket hanya bisa masuk pengantaran bila alamat sudah lengkap.
         </p>
       </div>
-      <DeliveryAddressEditor />
+      <DeliveryAddressEditor stacked />
     </div>
   );
 }
