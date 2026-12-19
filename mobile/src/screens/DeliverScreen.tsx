@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useApp } from "../context/AppContext";
@@ -29,6 +30,7 @@ import {
   Banner,
   Card,
   EmptyBox,
+  IconSquare,
   PackageCodePill,
   PrimaryButton,
   PriorityBadge,
@@ -45,6 +47,7 @@ type FaceState =
 const MAX_PHOTO_DATA_LEN = 880_000;
 
 export function DeliverScreen() {
+  const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<RootStackParamList, "Deliver">>();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, pkgById, locById, snapshot, deliver } = useApp();
@@ -164,220 +167,256 @@ export function DeliverScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Card style={{ gap: 6 }}>
-        <View style={styles.badgeRow}>
-          <PackageCodePill code={pkg.id} large />
-          <StatusBadge status={pkg.status} />
-          {pkg.priority_reason ? <PriorityBadge reason={pkg.priority_reason} /> : null}
-        </View>
-        <Text style={styles.recipient}>
-          {pkg.recipient_masked_name.replace(/\(RT (\d+)\)/, `(${pkg.rt_rw})`)}
-        </Text>
-        <Text style={styles.muted}>
-          Kel. {pkg.kelurahan} · {pkg.item_type}
-        </Text>
-        {home ? (
-          <View style={styles.homeBox}>
-            <MaterialIcons name="home" size={18} color={COLORS.primary} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.homeMain}>{home.patokan || home.alamat_teks}</Text>
-              {home.patokan && home.alamat_teks ? (
-                <Text style={styles.mutedSmall}>{home.alamat_teks}</Text>
-              ) : null}
-            </View>
-            <SecondaryButton
-              title="Maps"
-              icon="directions"
-              onPress={() => void openMapNavigation(home.lat, home.lng, pkg.recipient_masked_name)}
-              style={{ minHeight: 38, paddingHorizontal: 10 }}
-            />
-          </View>
-        ) : null}
-      </Card>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + 24 }}
+    >
+      <View style={styles.topCurve} />
 
-      {done ? (
-        <Card style={{ gap: SPACING.md }}>
-          <Banner
-            tone={done.queued ? "warning" : "success"}
-            icon={done.queued ? "cloud-off" : "check-circle"}
-            text={
-              done.queued
-                ? `Bukti terima ${pkg.id} disimpan offline di HP dan akan terkirim otomatis saat sinyal kembali.`
-                : `Bukti terima ${pkg.id} berhasil terkirim pada ${formatWita(Date.now())}.`
-            }
-          />
-          {!done.queued && done.photoCheck ? (
-            <View style={styles.aiBox}>
-              <Text style={styles.stepTitle}>Hasil pemeriksaan foto otomatis</Text>
-              <Badge
-                label={
-                  done.photoCheck.status === "VALID"
-                    ? "Foto jelas"
-                    : `Meragukan: ${done.photoCheck.note ?? "perlu dicek ulang"}`
-                }
-                tone={done.photoCheck.status === "VALID" ? "success" : "danger"}
-                icon={done.photoCheck.status === "VALID" ? "check-circle" : "warning"}
+      <View style={styles.body}>
+        <Card style={styles.pkgHeroCard}>
+          <View style={styles.badgeRow}>
+            <PackageCodePill code={pkg.id} large />
+            <StatusBadge status={pkg.status} />
+            {pkg.priority_reason ? <PriorityBadge reason={pkg.priority_reason} /> : null}
+          </View>
+          <Text style={styles.recipient}>
+            {pkg.recipient_masked_name.replace(/\(RT (\d+)\)/, `(${pkg.rt_rw})`)}
+          </Text>
+          <Text style={styles.muted}>
+            Kel. {pkg.kelurahan} · {pkg.item_type}
+          </Text>
+          {home ? (
+            <View style={styles.homeBox}>
+              <IconSquare icon="home" bg={COLORS.primarySoft} color={COLORS.primary} size={38} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.homeMain}>{home.patokan || home.alamat_teks}</Text>
+                {home.patokan && home.alamat_teks ? (
+                  <Text style={styles.mutedSmall}>{home.alamat_teks}</Text>
+                ) : null}
+              </View>
+              <SecondaryButton
+                title="Maps"
+                icon="directions"
+                compact
+                onPress={() => void openMapNavigation(home.lat, home.lng, pkg.recipient_masked_name)}
               />
             </View>
           ) : null}
-          <PrimaryButton
-            title="Kembali ke beranda"
-            icon="home"
-            onPress={() => navigation.goBack()}
-          />
         </Card>
-      ) : !allowed.ok ? (
-        <Banner tone="danger" text={allowed.reason} />
-      ) : (
-        <>
-          {isReverify ? (
+
+        {done ? (
+          <Card style={{ gap: SPACING.md, borderRadius: RADIUS.xl }}>
             <Banner
-              tone="danger"
+              tone={done.queued ? "warning" : "success"}
+              icon={done.queued ? "cloud-off" : "check-circle"}
               text={
-                lastFollowUp?.note
-                  ? `Verifikasi ulang diminta Dinsos: ${lastFollowUp.note}`
-                  : pkg.delivery_proof?.ai_note
-                    ? `Bukti sebelumnya ditandai meragukan: ${pkg.delivery_proof.ai_note}`
-                    : "Ambil ulang foto paket bersama penerima di lokasi rumah."
+                done.queued
+                  ? `Bukti terima ${pkg.id} disimpan offline di HP dan akan terkirim otomatis saat sinyal kembali.`
+                  : `Bukti terima ${pkg.id} berhasil terkirim pada ${formatWita(Date.now())}.`
               }
             />
-          ) : null}
-
-          {/* Langkah 1: GPS Real-Time */}
-          <Card style={{ gap: SPACING.sm }}>
-            <View style={styles.stepHeader}>
-              <MaterialIcons name="gps-fixed" size={22} color={COLORS.primary} />
-              <Text style={styles.stepTitle}>1. Lokasi GPS real-time</Text>
-              {distCheck ? (
+            {!done.queued && done.photoCheck ? (
+              <View style={styles.aiBox}>
+                <Text style={styles.stepTitle}>Hasil pemeriksaan foto otomatis</Text>
                 <Badge
                   label={
-                    distCheck.meter === null
-                      ? "GPS siap"
-                      : distCheck.ok
-                        ? `${formatJarak(distCheck.meter)} · Sesuai`
-                        : `${formatJarak(distCheck.meter)} · Terlalu jauh`
+                    done.photoCheck.status === "VALID"
+                      ? "Foto jelas"
+                      : `Meragukan: ${done.photoCheck.note ?? "perlu dicek ulang"}`
                   }
-                  tone={distCheck.ok ? "success" : "danger"}
-                />
-              ) : null}
-            </View>
-
-            {gps.point ? (
-              <Text style={styles.mono}>
-                {gps.point.lat.toFixed(6)}, {gps.point.lng.toFixed(6)}
-                {gps.point.accuracy_m ? ` (±${gps.point.accuracy_m} m)` : ""}
-              </Text>
-            ) : (
-              <Text style={styles.muted}>{gps.error || "Membaca koordinat GPS..."}</Text>
-            )}
-
-            {distCheck && !distCheck.ok ? (
-              <Banner tone="danger" text={distCheck.reason} />
-            ) : null}
-
-            <SecondaryButton
-              title="Perbarui posisi GPS"
-              icon="my-location"
-              onPress={() => void gps.refresh()}
-            />
-          </Card>
-
-          {/* Langkah 2: Verifikasi Wajah */}
-          <Card style={{ gap: SPACING.sm }}>
-            <View style={styles.stepHeader}>
-              <MaterialIcons name="face" size={22} color={COLORS.primary} />
-              <Text style={styles.stepTitle}>2. Verifikasi wajah penerima</Text>
-              {face.state === "cocok" ? (
-                <Badge label={`Cocok ${Math.round(face.score * 100)}%`} tone="success" icon="check-circle" />
-              ) : null}
-            </View>
-            <Text style={styles.mutedSmall}>
-              Gambar wajah tidak disimpan; hanya hasil cocok atau tidak sesuai ketentuan pelindungan data.
-            </Text>
-            {face.state === "tidak" ? (
-              <Banner
-                tone="danger"
-                text={`Wajah tidak cocok (${Math.round(face.score * 100)}%). Jangan serahkan paket; ulangi atau jadwalkan ulang.`}
-              />
-            ) : null}
-            {face.state !== "cocok" ? (
-              <View style={styles.rowBtns}>
-                <SecondaryButton
-                  title={face.state === "memeriksa" ? "Memeriksa..." : "Verifikasi wajah"}
-                  icon="verified-user"
-                  onPress={() => runFace(true)}
-                  disabled={face.state === "memeriksa"}
-                  style={{ flex: 1 }}
-                />
-                <SecondaryButton
-                  title="Tidak cocok"
-                  onPress={() => runFace(false)}
-                  disabled={face.state === "memeriksa"}
+                  tone={done.photoCheck.status === "VALID" ? "success" : "danger"}
+                  icon={done.photoCheck.status === "VALID" ? "check-circle" : "warning"}
                 />
               </View>
             ) : null}
+            <PrimaryButton
+              title="Kembali ke beranda"
+              icon="home"
+              onPress={() => navigation.goBack()}
+            />
           </Card>
-
-          {/* Langkah 3: Kamera Foto Bukti */}
-          <Card style={{ gap: SPACING.sm }}>
-            <View style={styles.stepHeader}>
-              <MaterialIcons name="photo-camera" size={22} color={COLORS.primary} />
-              <Text style={styles.stepTitle}>3. Foto serah terima</Text>
-              {photoDataUrl ? (
-                <Badge
-                  label={`${Math.round((photoDataUrl.length * 0.75) / 1024)} KB`}
-                  tone="success"
-                />
-              ) : null}
-            </View>
-            <Text style={styles.mutedSmall}>
-              Tampilkan paket bansos secara jelas di depan rumah penerima.
-            </Text>
-
-            {photoUri ? (
-              <Image source={{ uri: photoUri }} style={styles.preview} resizeMode="cover" />
+        ) : !allowed.ok ? (
+          <Banner tone="danger" text={allowed.reason} />
+        ) : (
+          <>
+            {isReverify ? (
+              <Banner
+                tone="danger"
+                text={
+                  lastFollowUp?.note
+                    ? `Verifikasi ulang diminta Dinsos: ${lastFollowUp.note}`
+                    : pkg.delivery_proof?.ai_note
+                      ? `Bukti sebelumnya ditandai meragukan: ${pkg.delivery_proof.ai_note}`
+                      : "Ambil ulang foto paket bersama penerima di lokasi rumah."
+                }
+              />
             ) : null}
 
-            {photoError ? <Banner tone="danger" text={photoError} /> : null}
+            {/* Langkah 1: GPS Real-Time */}
+            <Card style={styles.stepCard}>
+              <View style={styles.stepHeader}>
+                <IconSquare
+                  icon="gps-fixed"
+                  bg={distCheck?.ok ? COLORS.successSoft : COLORS.primaryTint}
+                  color={distCheck?.ok ? COLORS.success : COLORS.primary}
+                  size={40}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.stepTitle}>1. Lokasi GPS real-time</Text>
+                  <Text style={styles.mutedSmall}>Batas maksimal {RADIUS_ANTAR_M} m dari rumah</Text>
+                </View>
+                {distCheck ? (
+                  <Badge
+                    label={
+                      distCheck.meter === null
+                        ? "Siap"
+                        : distCheck.ok
+                          ? `${formatJarak(distCheck.meter)} · OK`
+                          : `${formatJarak(distCheck.meter)}`
+                    }
+                    tone={distCheck.ok ? "success" : "danger"}
+                  />
+                ) : null}
+              </View>
 
-            <View style={styles.rowBtns}>
+              {gps.point ? (
+                <Text style={styles.mono}>
+                  {gps.point.lat.toFixed(6)}, {gps.point.lng.toFixed(6)}
+                  {gps.point.accuracy_m ? ` (±${gps.point.accuracy_m} m)` : ""}
+                </Text>
+              ) : (
+                <Text style={styles.muted}>{gps.error || "Membaca koordinat GPS..."}</Text>
+              )}
+
+              {distCheck && !distCheck.ok ? (
+                <Banner tone="danger" text={distCheck.reason} />
+              ) : null}
+
               <SecondaryButton
-                title={photoUri ? "Foto ulang (Kamera)" : "Ambil foto (Kamera)"}
-                icon="photo-camera"
-                onPress={() => void capturePhoto(true)}
-                style={{ flex: 1 }}
+                title="Perbarui posisi GPS"
+                icon="my-location"
+                compact
+                onPress={() => void gps.refresh()}
               />
-              <SecondaryButton
-                title="Galeri"
-                icon="photo-library"
-                onPress={() => void capturePhoto(false)}
-              />
-            </View>
-          </Card>
+            </Card>
 
-          {missing.length > 0 ? (
-            <Banner tone="info" text={`Lengkapi dulu: ${missing.join(", ")}.`} />
-          ) : null}
-          {error ? <Banner tone="danger" text={error} /> : null}
+            {/* Langkah 2: Verifikasi Wajah */}
+            <Card style={styles.stepCard}>
+              <View style={styles.stepHeader}>
+                <IconSquare
+                  icon="face"
+                  bg={face.state === "cocok" ? COLORS.successSoft : COLORS.warningSoft}
+                  color={face.state === "cocok" ? COLORS.success : COLORS.onWarningSoft}
+                  size={40}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.stepTitle}>2. Verifikasi wajah penerima</Text>
+                  <Text style={styles.mutedSmall}>Foto wajah tidak disimpan (UU PDP)</Text>
+                </View>
+                {face.state === "cocok" ? (
+                  <Badge
+                    label={`Cocok ${Math.round(face.score * 100)}%`}
+                    tone="success"
+                    icon="check-circle"
+                  />
+                ) : null}
+              </View>
 
-          <PrimaryButton
-            title={busy ? "Mengirim bukti terima..." : allowed.plan.action}
-            icon="send"
-            onPress={onSubmit}
-            disabled={missing.length > 0}
-            loading={busy}
-          />
+              {face.state === "tidak" ? (
+                <Banner
+                  tone="danger"
+                  text={`Wajah tidak cocok (${Math.round(face.score * 100)}%). Jangan serahkan paket; ulangi atau jadwalkan ulang.`}
+                />
+              ) : null}
 
-          {reschedulable.ok ? (
-            <SecondaryButton
-              title="Penerima belum di rumah? Jadwalkan ulang"
-              icon="event-repeat"
-              onPress={() => navigation.navigate("Reschedule", { packageId: pkg.id })}
+              {face.state !== "cocok" ? (
+                <View style={styles.rowBtns}>
+                  <SecondaryButton
+                    title={face.state === "memeriksa" ? "Memeriksa..." : "Verifikasi wajah"}
+                    icon="verified-user"
+                    compact
+                    onPress={() => runFace(true)}
+                    disabled={face.state === "memeriksa"}
+                    style={{ flex: 1 }}
+                  />
+                  <SecondaryButton
+                    title="Tidak cocok"
+                    compact
+                    onPress={() => runFace(false)}
+                    disabled={face.state === "memeriksa"}
+                  />
+                </View>
+              ) : null}
+            </Card>
+
+            {/* Langkah 3: Kamera Foto Bukti */}
+            <Card style={styles.stepCard}>
+              <View style={styles.stepHeader}>
+                <IconSquare
+                  icon="photo-camera"
+                  bg={photoDataUrl ? COLORS.successSoft : COLORS.primaryTint}
+                  color={photoDataUrl ? COLORS.success : COLORS.primary}
+                  size={40}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.stepTitle}>3. Foto serah terima</Text>
+                  <Text style={styles.mutedSmall}>Tampilkan paket jelas di depan rumah</Text>
+                </View>
+                {photoDataUrl ? (
+                  <Badge
+                    label={`${Math.round((photoDataUrl.length * 0.75) / 1024)} KB`}
+                    tone="success"
+                  />
+                ) : null}
+              </View>
+
+              {photoUri ? (
+                <Image source={{ uri: photoUri }} style={styles.preview} resizeMode="cover" />
+              ) : null}
+
+              {photoError ? <Banner tone="danger" text={photoError} /> : null}
+
+              <View style={styles.rowBtns}>
+                <SecondaryButton
+                  title={photoUri ? "Foto ulang (Kamera)" : "Ambil foto (Kamera)"}
+                  icon="photo-camera"
+                  compact
+                  onPress={() => void capturePhoto(true)}
+                  style={{ flex: 1 }}
+                />
+                <SecondaryButton
+                  title="Galeri"
+                  icon="photo-library"
+                  compact
+                  onPress={() => void capturePhoto(false)}
+                />
+              </View>
+            </Card>
+
+            {missing.length > 0 ? (
+              <Banner tone="info" text={`Lengkapi dulu: ${missing.join(", ")}.`} />
+            ) : null}
+            {error ? <Banner tone="danger" text={error} /> : null}
+
+            <PrimaryButton
+              title={busy ? "Mengirim bukti terima..." : allowed.plan.action}
+              icon="send"
+              onPress={onSubmit}
+              disabled={missing.length > 0}
+              loading={busy}
             />
-          ) : null}
-        </>
-      )}
+
+            {reschedulable.ok ? (
+              <SecondaryButton
+                title="Penerima belum di rumah? Jadwalkan ulang"
+                icon="event-repeat"
+                onPress={() => navigation.navigate("Reschedule", { packageId: pkg.id })}
+              />
+            ) : null}
+          </>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -387,10 +426,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  content: {
-    padding: SPACING.lg,
+  topCurve: {
+    height: 46,
+    backgroundColor: COLORS.navy,
+    borderBottomLeftRadius: RADIUS.hero,
+    borderBottomRightRadius: RADIUS.hero,
+  },
+  body: {
+    paddingHorizontal: SPACING.lg,
     gap: SPACING.md,
-    paddingBottom: 36,
+  },
+  pkgHeroCard: {
+    marginTop: -32,
+    borderRadius: RADIUS.xl,
+    gap: 8,
   },
   badgeRow: {
     flexDirection: "row",
@@ -399,50 +448,56 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   recipient: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: COLORS.text,
-    marginTop: 4,
+    fontSize: 19,
+    fontWeight: "800",
+    color: COLORS.navy,
+    marginTop: 2,
   },
   muted: {
-    fontSize: 14,
+    fontSize: 13,
     color: COLORS.textMuted,
   },
   mutedSmall: {
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
     color: COLORS.textMuted,
   },
   homeBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.sm,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceAlt,
     borderRadius: RADIUS.md,
-    padding: SPACING.sm,
+    padding: 10,
     marginTop: 4,
   },
   homeMain: {
     fontSize: 13,
-    fontWeight: "600",
-    color: COLORS.text,
+    fontWeight: "700",
+    color: COLORS.navy,
+  },
+  stepCard: {
+    borderRadius: RADIUS.xl,
+    gap: SPACING.md,
   },
   stepHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap",
+    gap: 10,
   },
   stepTitle: {
     fontSize: 15,
-    fontWeight: "700",
-    color: COLORS.text,
-    flex: 1,
+    fontWeight: "800",
+    color: COLORS.navy,
   },
   mono: {
     fontFamily: MONO_FONT,
-    fontSize: 13,
+    fontSize: 12,
     color: COLORS.navy,
+    backgroundColor: COLORS.surfaceAlt,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.sm,
   },
   rowBtns: {
     flexDirection: "row",

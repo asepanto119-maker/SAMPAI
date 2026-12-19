@@ -8,6 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { AppProvider, useApp } from "./src/context/AppContext";
 import type { MainTabParamList, RootStackParamList } from "./src/navigation";
+import { FloatingTabBar } from "./src/components/FloatingTabBar";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { HomeScreen } from "./src/screens/HomeScreen";
 import { ScanScreen } from "./src/screens/ScanScreen";
@@ -15,79 +16,23 @@ import { RouteScreen } from "./src/screens/RouteScreen";
 import { DeliverScreen } from "./src/screens/DeliverScreen";
 import { RescheduleScreen } from "./src/screens/RescheduleScreen";
 import { HistoryScreen } from "./src/screens/HistoryScreen";
-import { COLORS } from "./src/theme";
+import { COLORS, RADIUS } from "./src/theme";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 function MainTabs() {
-  const { queue } = useApp();
   return (
     <Tab.Navigator
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
-        headerStyle: { backgroundColor: COLORS.navy },
-        headerTintColor: COLORS.onNavy,
-        headerTitleStyle: { fontWeight: "700" },
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textMuted,
-        tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: "600",
-        },
+        headerShown: false,
       }}
     >
-      <Tab.Screen
-        name="Beranda"
-        component={HomeScreen}
-        options={{
-          title: "SAMPAI Petugas",
-          tabBarLabel: "Beranda",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="home" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Scan"
-        component={ScanScreen}
-        options={{
-          title: "Scan QR Paket",
-          tabBarLabel: "Scan QR",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="qr-code-scanner" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Rute"
-        component={RouteScreen}
-        options={{
-          title: "Rute Pengantaran",
-          tabBarLabel: "Rute",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="near-me" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Riwayat"
-        component={HistoryScreen}
-        options={{
-          title: "Riwayat & Akun",
-          tabBarLabel: "Riwayat",
-          tabBarBadge: queue.length > 0 ? queue.length : undefined,
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="history" size={size} color={color} />
-          ),
-        }}
-      />
+      <Tab.Screen name="Beranda" component={HomeScreen} />
+      <Tab.Screen name="Rute" component={RouteScreen} />
+      <Tab.Screen name="Riwayat" component={HistoryScreen} />
+      <Tab.Screen name="Scan" component={ScanScreen} />
     </Tab.Navigator>
   );
 }
@@ -98,7 +43,10 @@ function RootNavigator() {
   if (booting) {
     return (
       <View style={styles.boot}>
-        <ActivityIndicator size="large" color={COLORS.onNavy} />
+        <View style={styles.bootBadge}>
+          <MaterialIcons name="local-shipping" size={30} color={COLORS.onPrimary} />
+        </View>
+        <ActivityIndicator size="small" color={COLORS.onNavyMuted} />
         <Text style={styles.bootText}>Memuat SAMPAI Petugas...</Text>
       </View>
     );
@@ -114,7 +62,9 @@ function RootNavigator() {
         screenOptions={{
           headerStyle: { backgroundColor: COLORS.navy },
           headerTintColor: COLORS.onNavy,
-          headerTitleStyle: { fontWeight: "700" },
+          headerShadowVisible: false,
+          headerTitleStyle: { fontWeight: "800", fontSize: 17 },
+          headerBackTitle: "Kembali",
         }}
       >
         <Stack.Screen
@@ -154,11 +104,19 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navy,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: 14,
+  },
+  bootBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.primary,
+    alignItems: "center",
+    justifyContent: "center",
   },
   bootText: {
     color: COLORS.onNavy,
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 });
