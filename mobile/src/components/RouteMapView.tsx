@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { COLORS, RADIUS } from "../theme";
@@ -18,21 +18,17 @@ export interface RouteMapProps {
   height?: number;
 }
 
-/**
- * Peta rute pengantaran untuk Agen Perlinsos (Leaflet + OpenStreetMap lewat WebView).
- * Hanya menampilkan titik bernomor (tanpa garis rute), sama seperti versi web /petugas/rute.
- */
-export function RouteMapView({ stops, current, height = 240 }: RouteMapProps) {
-  const html = useMemo(() => {
-    const payload = JSON.stringify({ stops, current });
-    return `<!doctype html>
+const STATIC_HTML = `<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #eef2ff; }
+    html, body, #map {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #eef2ff; overflow: hidden; touch-action: none;
+    }
     .pin {
       display: flex; align-items: center; justify-content: center;
       width: 30px; height: 30px; border-radius: 999px;
@@ -53,49 +49,79 @@ export function RouteMapView({ stops, current, height = 240 }: RouteMapProps) {
   <div id="map"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const data = ${payload};
-    const pts = [];
-    const map = L.map("map", { zoomControl: true, attributionControl: true });
+    const map = L.map("map", { zoomControl: true, attributionControl: true })
+      .setView([-5.1477, 119.4327], 13);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap"
     }).addTo(map);
 
-    data.stops.forEach((s) => {
-      pts.push([s.lat, s.lng]);
-      const icon = L.divIcon({
-        className: "",
-        html: '<div class="pin ' + (s.done ? "pin-done" : "pin-pending") + '">' + s.order + "</div>",
-        iconSize: [30, 30],
-        iconAnchor: [15, 15],
-      });
-      L.marker([s.lat, s.lng], { icon }).addTo(map).bindPopup(s.label);
-    });
+    const layer = L.layerGroup().addTo(map);
+    let hasFitted = false;
 
-    if (data.current) {
-      pts.push([data.current.lat, data.current.lng]);
-      const meIcon = L.divIcon({
-        className: "",
-        html: '<div class="me-dot"></div>',
-        iconSize: [16, 16],
-        iconAnchor: [8, 8],
-      });
-      L.marker([data.current.lat, data.current.lng], { icon: meIcon })
-        .addTo(map)
-        .bindPopup("Posisi Anda");
-    }
+    window.updateRouteData = function(data) {
+      if (!data) return;
+      layer.clearLayers();
+      const pts = [];
 
-    if (pts.length === 1) {
-      map.setView(pts[0], 16);
-    } else if (pts.length > 1) {
-      map.fitBounds(L.latLngBounds(pts), { padding: [32, 32], maxZoom: 17 });
-    } else {
-      map.setView([-5.1477, 119.4327], 13);
-    }
+      (data.stops || []).forEach(function(s) {
+        pts.push([s.lat, s.lng]);
+        const icon = L.divIcon({
+          className: "",
+          html: '<div class="pin ' + (s.done ? "pin-done" : "pin-pending") + '">' + s.order + "</div>",
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+        });
+        L.marker([s.lat, s.lng], { icon }).addTo(layer).bindPopup(s.label);
+      });
+
+      if (data.current) {
+        pts.push([data.current.lat, data.current.lng]);
+        const meIcon = L.divIcon({
+          className: "",
+          html: '<div class="me-dot"></div>',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+        });
+        L.marker([data.current.lat, data.current.lng], { icon: meIcon })
+          .addTo(layer)
+          .bindPopup("Posisi Anda");
+      }
+
+      // Hanya atur zoom/batas otomatis sekali di awal agar zoom & geser pengguna di iOS/Android tidak ter-reset
+      if (!hasFitted && pts.length > 0) {
+        hasFitted = true;
+        if (pts.length === 1) {
+          map.setView(pts[0], 16);
+        } else {
+          map.fitBounds(L.latLngBounds(pts), { padding: [32, 32], maxZoom: 17 });
+        }
+      }
+    };
   </script>
 </body>
 </html>`;
-  }, [stops, current]);
+
+/**
+ * Peta rute pengantaran untuk Agen Perlinsos (Leaflet + OpenStreetMap lewat WebView).
+ * HTML dimuat sekali saja; perubahan titik/GPS dikirim lewat injectJavaScript agar zoom/geser
+ * pengguna tidak ter-reset pada iOS WKWebView maupun Android.
+ */
+export function RouteMapView({ stops, current, height = 240 }: RouteMapProps) {
+  const webRef = useRef<{ injectJavaScript: (script: string) => void } | null>(null);
+  const loadedRef = useRef(false);
+
+  const source = useMemo(() => ({ html: STATIC_HTML }), []);
+  const serialized = useMemo(() => JSON.stringify({ stops, current }), [stops, current]);
+
+  const pushData = (payload: string) => {
+    webRef.current?.injectJavaScript(`window.updateRouteData && window.updateRouteData(${payload}); true;`);
+  };
+
+  useEffect(() => {
+    if (!loadedRef.current) return;
+    pushData(serialized);
+  }, [serialized]);
 
   return (
     <View
@@ -103,13 +129,22 @@ export function RouteMapView({ stops, current, height = 240 }: RouteMapProps) {
       accessibilityLabel="Peta titik rumah penerima berdasarkan urutan kunjungan"
     >
       <WebView
-        source={{ html }}
+        ref={(r) => {
+          webRef.current = r;
+        }}
+        source={source}
         style={styles.webview}
         originWhitelist={["*"]}
         javaScriptEnabled
         domStorageEnabled
+        bounces={false}
+        overScrollMode="never"
         scrollEnabled={false}
         nestedScrollEnabled
+        onLoadEnd={() => {
+          loadedRef.current = true;
+          pushData(serialized);
+        }}
       />
     </View>
   );
