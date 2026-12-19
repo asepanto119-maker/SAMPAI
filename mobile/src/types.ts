@@ -71,7 +71,6 @@ export interface Package {
   has_anomaly: boolean;
   sanggah_aktif: boolean;
   delivery_proof: DeliveryProof | null;
-  manual_entry?: boolean;
 }
 
 export interface HandoverLog {

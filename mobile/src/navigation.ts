@@ -2,7 +2,6 @@ export type RootStackParamList = {
   MainTabs: undefined;
   Deliver: { packageId: string };
   Reschedule: { packageId: string };
-  Address: undefined;
 };
 
 export type MainTabParamList = {

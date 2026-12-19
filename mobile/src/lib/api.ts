@@ -22,7 +22,7 @@ async function requestJson<T>(
   baseUrl: string,
   path: string,
   options: {
-    method?: "GET" | "POST" | "PUT";
+    method?: "GET" | "POST";
     token?: string | null;
     body?: unknown;
     timeoutMs?: number;
@@ -159,45 +159,6 @@ export async function triggerPhotoCheck(
       token,
       body: { package_id: packageId },
       timeoutMs: 25_000,
-    },
-  );
-}
-
-export interface MobileLocationInput {
-  lat: number;
-  lng: number;
-  alamat_teks: string;
-  patokan: string;
-  sumber_lokasi: "gps" | "pencarian" | "geser_peta";
-  akurasi_meter: number | null;
-  dikonfirmasi: boolean;
-}
-
-export async function fetchLocationFilledIds(
-  baseUrl: string,
-  token: string,
-): Promise<{ ids: string[] }> {
-  return requestJson<{ ids: string[] }>(baseUrl, "/api/paket/lokasi", {
-    method: "GET",
-    token,
-    timeoutMs: 15_000,
-  });
-}
-
-export async function saveRecipientLocation(
-  baseUrl: string,
-  token: string,
-  packageId: string,
-  lokasi: MobileLocationInput,
-): Promise<{ ok: true; location: Record<string, unknown> }> {
-  return requestJson<{ ok: true; location: Record<string, unknown> }>(
-    baseUrl,
-    "/api/paket/lokasi",
-    {
-      method: "PUT",
-      token,
-      body: { package_id: packageId, lokasi },
-      timeoutMs: 20_000,
     },
   );
 }
