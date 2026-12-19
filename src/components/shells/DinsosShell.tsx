@@ -47,7 +47,7 @@ export function DinsosShell({ children }: { children: ReactNode }) {
       label: "Data & laporan",
       items: [
         { href: "/dinsos/laporan", label: "Laporan otomatis", icon: "description" },
-        { href: "/dinsos/penerima", label: "Input penerima", icon: "groups" },
+        { href: "/dinsos/penerima", label: "Data Alamat Pengantaran", icon: "location_on" },
         { href: "/dinsos/akses", label: "Log akses data", icon: "visibility" },
       ],
     },

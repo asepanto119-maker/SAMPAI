@@ -65,7 +65,7 @@ export type PlanResult = { ok: true; plan: HandoverPlan } | { ok: false; reason:
  * Menentukan serah terima berikutnya untuk pindaian QR oleh peran tertentu.
  * Menolak transisi yang tidak sah supaya rantai serah terima tidak bisa dilompati.
  */
-export function planHandover(pkg: Package, user: AppUser): PlanResult {
+export function planHandover(pkg: Package, user: AppUser, opts?: { hasLocation?: boolean }): PlanResult {
   const kel = `Kel. ${pkg.kelurahan}`;
   switch (user.role) {
     case "petugas_gudang":
@@ -93,6 +93,9 @@ export function planHandover(pkg: Package, user: AppUser): PlanResult {
         return { ok: false, reason: `Paket ini untuk ${kel}, bukan wilayah tugas Anda (Kel. ${user.kelurahan}).` };
       }
       if (pkg.status === "DI_KELURAHAN") {
+        if (opts?.hasLocation === false) {
+          return { ok: false, reason: "Alamat pengantaran belum diisi. Lengkapi lokasi rumah di menu Data Alamat Pengantaran sebelum paket masuk pengantaran." };
+        }
         return {
           ok: true,
           plan: { to: "DALAM_PENGANTARAN", from_stage: "KELURAHAN", to_stage: "AGEN", route: `${kel} → Agen Perlinsos`, action: "Ambil paket untuk diantar" },

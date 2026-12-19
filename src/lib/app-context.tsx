@@ -17,7 +17,7 @@ import type { PackageAction, RecipientRequest } from "./domain/actions";
 import type { CapturedPoint, RescheduleInput } from "./domain/mutations";
 import { newId } from "./domain/codes";
 import type { AccessAction, Anomaly, AnomalyAction, AnomalyRecord, AppUser, DetectedAnomaly, Package, RecipientLocation } from "./domain/types";
-import { canSeeLocation } from "./domain/location";
+import { canSeeLocation, type LocationInput } from "./domain/location";
 import {
   enqueue, isOnline, listQueue, markFailed, onQueueChange, removeQueued, type PhotoStats, type QueueItem,
 } from "./offline/queue";
@@ -53,6 +53,7 @@ interface AppCtx {
   deliver(pkgId: string, input: { point: CapturedPoint; face_verified: boolean; face_score: number }, photo: string, stats: PhotoStats): Promise<ActionResult>;
   reschedule(pkgId: string, input: Omit<RescheduleInput, "has_photo">, photo: string): Promise<ActionResult>;
   addRecipient(req: RecipientRequest): Promise<{ ok: true; pkg: Package; kode4: string; location: RecipientLocation } | { ok: false; reason: string }>;
+  saveLocation(packageId: string, lokasi: LocationInput): Promise<{ ok: true; location: RecipientLocation } | { ok: false; reason: string }>;
   importPerlinsos(period: string): Promise<ImportPerlinsosResult | { ok: false; reason: string }>;
   anomalyAction(a: Anomaly, action: AnomalyAction["action"], note: string | null): Promise<void>;
   ensureAnomalySummary(a: Anomaly, force?: boolean): Promise<void>;
@@ -344,6 +345,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       submit({ kind: "deliver", package_id: pkgId, at: Date.now(), point: input.point, face_verified: input.face_verified, face_score: input.face_score, photo_data_url: photo }, stats),
     reschedule: (pkgId, input, photo) =>
       submit({ kind: "reschedule", package_id: pkgId, at: Date.now(), point: input.point, reason: input.reason, date: input.date, session: input.session, photo_data_url: photo }),
+    saveLocation: async (packageId, lokasi) => {
+      const src = sourceRef.current;
+      if (!src || !user) return { ok: false, reason: "Silakan masuk terlebih dahulu." };
+      return src.saveLocation(packageId, lokasi, user);
+    },
     importPerlinsos: async (period) => {
       const src = sourceRef.current;
       if (!src || !user) return { ok: false, reason: "Silakan masuk sebagai Admin Dinsos." };

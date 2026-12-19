@@ -167,4 +167,18 @@ describe("verifikasi ulang bukti anomali", async () => {
       expect(rebuilt.log.note).toBe("Verifikasi ulang bukti terima");
     }
   });
+
+  it("paket hanya bisa masuk DALAM_PENGANTARAN bila lokasi rumah sudah diisi", () => {
+    const atKelurahan = { ...demo, status: "DI_KELURAHAN" } as Package;
+    const blocked = buildHandover(atKelurahan, agen, pt, NOW, { hasLocation: false });
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) {
+      expect(blocked.reason).toContain("Alamat pengantaran belum diisi");
+    }
+    const allowed = buildHandover(atKelurahan, agen, pt, NOW, { hasLocation: true });
+    expect(allowed.ok).toBe(true);
+    if (allowed.ok) {
+      expect(allowed.pkg.status).toBe("DALAM_PENGANTARAN");
+    }
+  });
 });

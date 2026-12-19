@@ -32,8 +32,8 @@ function log(pkg: Package, user: AppUser, partial: Pick<HandoverLog, "event" | "
 }
 
 /** Serah terima berantai dari pindaian QR */
-export function buildHandover(pkg: Package, user: AppUser, point: CapturedPoint | null, at: number): Built {
-  const r = planHandover(pkg, user);
+export function buildHandover(pkg: Package, user: AppUser, point: CapturedPoint | null, at: number, opts?: { hasLocation?: boolean }): Built {
+  const r = planHandover(pkg, user, opts);
   if (!r.ok) return r;
   const next: Package = {
     ...pkg,

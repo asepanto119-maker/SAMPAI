@@ -8,7 +8,7 @@ import { normalizePackageCode, normalizeTicketCode } from "../domain/codes";
 import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
 import { actionPhoto, buildFromAction, type PackageAction, type RecipientRequest } from "../domain/actions";
 import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package, RecipientLocation } from "../domain/types";
-import { checkDeliveryDistance, sanitizeLocationInput, verifyByProof } from "../domain/location";
+import { buildLocation, checkDeliveryDistance, sanitizeLocationInput, verifyByProof, type LocationInput } from "../domain/location";
 import { newId } from "../domain/codes";
 import { kelurahanByName, KELURAHAN } from "../seed/kelurahan";
 import { buildPackagesFromPerlinsos, getMockPerlinsosList } from "../domain/perlinsos";
@@ -175,12 +175,15 @@ export class LocalDemoSource implements DataSource {
     const db = await this.open();
     const current = (await db.get("packages", action.package_id)) as Package | undefined;
     if (!current) return { ok: false, reason: `Kode paket ${action.package_id} tidak ditemukan.` };
-    const built = buildFromAction(current, user, action);
+    const home =
+      action.kind === "deliver" || (action.kind === "handover" && user.role === "agen_perlinsos" && current.status === "DI_KELURAHAN")
+        ? ((await db.get("locations", action.package_id)) as RecipientLocation | undefined)
+        : undefined;
+    const built = buildFromAction(current, user, action, { hasLocation: Boolean(home) });
     if (!built.ok) return built;
-    const home = action.kind === "deliver" ? ((await db.get("locations", action.package_id)) as RecipientLocation | undefined) : undefined;
     if (action.kind === "deliver") {
       const near = checkDeliveryDistance(home, action.point);
-      if (!near.ok) return { ok: false, reason: near.reason };
+      if (!near.ok) return { ok: false as const, reason: near.reason };
     }
     const photo = action.kind === "reschedule" ? null : actionPhoto(action);
     if (photo) await db.put("photos", { id: `proof:${action.package_id}`, data_url: photo, created_at: Date.now() });
@@ -202,6 +205,28 @@ export class LocalDemoSource implements DataSource {
     if (!current) return;
     await this.put("packages", [applyPhotoCheck(current, r.status, r.note, r.source)]);
     this.emit();
+  }
+
+  async saveLocation(packageId: string, rawLokasi: LocationInput, user: AppUser) {
+    await this.start();
+    const db = await this.open();
+    const pkg = (await db.get("packages", packageId)) as Package | undefined;
+    if (!pkg) return { ok: false as const, reason: "Paket tidak ditemukan." };
+    if (user.role === "petugas_kelurahan" && user.kelurahan && user.kelurahan !== pkg.kelurahan) {
+      return { ok: false as const, reason: `Paket ini untuk Kel. ${pkg.kelurahan}, bukan Kel. ${user.kelurahan}.` };
+    }
+    const kel = kelurahanByName(pkg.kelurahan);
+    if (!kel) return { ok: false as const, reason: "Kelurahan tidak dikenal." };
+    const lokasi = sanitizeLocationInput(rawLokasi, kel);
+    if (!lokasi.ok) return { ok: false as const, reason: lokasi.reason };
+    const [, rt = "01", rw = "01"] = /RT (\d+) \/ RW (\d+)/.exec(pkg.rt_rw) ?? [];
+    const now = Date.now();
+    const loc = buildLocation(pkg.id, kel, rt, rw, lokasi.value, user.name, now);
+    await this.put("locations", [loc]);
+    await this.put("packages", [{ ...pkg, last_updated_at: now }]);
+    await this.logAccess(user, "LIHAT_LOKASI_PENERIMA", `Simpan alamat ${pkg.id}`);
+    this.emit();
+    return { ok: true as const, location: loc };
   }
 
   async importPerlinsos(period: string, user: AppUser) {

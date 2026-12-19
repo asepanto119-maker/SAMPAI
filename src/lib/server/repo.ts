@@ -9,7 +9,7 @@ import { lookupKeyHash } from "../domain/hash";
 import { newId, normalizePackageCode, normalizeTicketCode } from "../domain/codes";
 import { kelurahanByName, KELURAHAN } from "../seed/kelurahan";
 import { buildPackagesFromPerlinsos, getMockPerlinsosList } from "../domain/perlinsos";
-import { canSeeLocation, checkDeliveryDistance, sanitizeLocationInput, verifyByProof } from "../domain/location";
+import { buildLocation, canSeeLocation, checkDeliveryDistance, sanitizeLocationInput, verifyByProof, type LocationInput } from "../domain/location";
 import type {
   AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package, PublicStatus, RecipientLocation, Role,
 } from "../domain/types";
@@ -241,12 +241,14 @@ export async function performAction(user: AppUser, a: PackageAction): Promise<{ 
   return tx(async (c) => {
     const current = await lockPackage(c, action.package_id);
     if (!current) return { ok: false as const, reason: `Kode paket ${action.package_id} tidak ditemukan.` };
-    const built = buildFromAction(current, user, action);
-    if (!built.ok) return built;
     let home: RecipientLocation | null = null;
-    if (action.kind === "deliver") {
+    if (action.kind === "deliver" || (action.kind === "handover" && user.role === "agen_perlinsos" && current.status === "DI_KELURAHAN")) {
       const [locRows] = await c.query<Row[]>("SELECT * FROM recipient_locations WHERE package_id = ? FOR UPDATE", [action.package_id]);
       home = locRows[0] ? rowToLocation(locRows[0]) : null;
+    }
+    const built = buildFromAction(current, user, action, { hasLocation: Boolean(home) });
+    if (!built.ok) return built;
+    if (action.kind === "deliver") {
       const near = checkDeliveryDistance(home, action.point);
       if (!near.ok) return { ok: false as const, reason: near.reason };
     }
@@ -314,6 +316,52 @@ export async function importPerlinsosRecipients(user: AppUser, period: string) {
     skipped,
     packages: created.map((c) => c.pkg),
   };
+}
+
+export async function listLocationFilledIds(user: AppUser): Promise<string[]> {
+  if (user.role === "admin_dinsos") {
+    const [rows] = await db().query<Row[]>("SELECT package_id FROM recipient_locations");
+    return rows.map((r) => String(r.package_id));
+  }
+  if (user.role === "petugas_kelurahan" && user.kelurahan) {
+    const [rows] = await db().query<Row[]>("SELECT package_id FROM recipient_locations WHERE kelurahan = ?", [user.kelurahan]);
+    return rows.map((r) => String(r.package_id));
+  }
+  return [];
+}
+
+export async function saveRecipientLocation(user: AppUser, packageId: string, rawLokasi: LocationInput) {
+  const pkgCode = normalizePackageCode(packageId);
+  if (!pkgCode) return { ok: false as const, reason: "Kode paket tidak valid.", status: 400 };
+  return tx(async (c) => {
+    const pkg = await lockPackage(c, pkgCode);
+    if (!pkg) return { ok: false as const, reason: "Paket tidak ditemukan.", status: 404 };
+    if (user.role === "petugas_kelurahan" && user.kelurahan && user.kelurahan !== pkg.kelurahan) {
+      return { ok: false as const, reason: `Paket ini untuk Kel. ${pkg.kelurahan}, bukan Kel. ${user.kelurahan}.`, status: 403 };
+    }
+    const kel = kelurahanByName(pkg.kelurahan);
+    if (!kel) return { ok: false as const, reason: "Kelurahan tidak dikenal.", status: 400 };
+    const lokasi = sanitizeLocationInput(rawLokasi, kel);
+    if (!lokasi.ok) return { ok: false as const, reason: lokasi.reason, status: 400 };
+    const [, rt = "01", rw = "01"] = /RT (\d+) \/ RW (\d+)/.exec(pkg.rt_rw) ?? [];
+    const now = Date.now();
+    const loc = buildLocation(pkg.id, kel, rt, rw, lokasi.value, user.name, now);
+    const seq = await nextSeq(c);
+    const row = locationToRow(loc, seq);
+    await c.query("INSERT INTO recipient_locations SET ? ON DUPLICATE KEY UPDATE ?", [row, row]);
+    await c.query("UPDATE packages SET last_updated_at = ?, seq = ? WHERE id = ?", [now, seq, pkg.id]);
+    const entry: AccessLog = {
+      id: newId("akses"),
+      actor_uid: user.uid,
+      actor_name: user.name,
+      actor_role: user.role,
+      action: "LIHAT_LOKASI_PENERIMA",
+      target: `Simpan alamat ${pkg.id}`.slice(0, 64),
+      at: now,
+    };
+    await c.query("INSERT INTO access_logs SET ?", [{ ...entry, seq }]);
+    return { ok: true as const, location: loc };
+  });
 }
 
 export async function createRecipient(user: AppUser, req: RecipientRequest) {

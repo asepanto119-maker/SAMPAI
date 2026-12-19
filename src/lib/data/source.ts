@@ -1,6 +1,7 @@
 // Kontrak sumber data. Dua implementasi: Mode Demo lokal (IndexedDB) dan Server MySQL (Route Handler).
 
 import type { PackageAction, RecipientRequest } from "../domain/actions";
+import type { LocationInput } from "../domain/location";
 import type { PhotoStats } from "../offline/queue";
 import type {
   AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, HandoverLog, Package, PublicStatus, RecipientLocation,
@@ -58,6 +59,7 @@ export interface DataSource {
   /** Pemeriksaan foto bukti (Gemini/aturan) setelah bukti terima tersimpan */
   checkPhoto(packageId: string, stats: PhotoStats): Promise<void>;
   addRecipient(req: RecipientRequest, user: AppUser): Promise<{ ok: true; pkg: Package; kode4: string; location: RecipientLocation } | { ok: false; reason: string }>;
+  saveLocation(packageId: string, lokasi: LocationInput, user: AppUser): Promise<{ ok: true; location: RecipientLocation } | { ok: false; reason: string }>;
   importPerlinsos(period: string, user: AppUser): Promise<ImportPerlinsosResult | { ok: false; reason: string }>;
 
   saveAnomalyRecord(rec: AnomalyRecord): Promise<void>;

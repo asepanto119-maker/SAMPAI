@@ -27,10 +27,10 @@ export type PackageAction =
       photo_data_url: string;
     };
 
-export function buildFromAction(pkg: Package, user: AppUser, a: PackageAction): Built {
+export function buildFromAction(pkg: Package, user: AppUser, a: PackageAction, opts?: { hasLocation?: boolean }): Built {
   switch (a.kind) {
     case "handover":
-      return buildHandover(pkg, user, a.point, a.at);
+      return buildHandover(pkg, user, a.point, a.at, opts);
     case "deliver":
       return buildDelivery(pkg, user, { point: a.point, face_verified: a.face_verified, face_score: a.face_score, has_photo: Boolean(a.photo_data_url) }, a.at);
     case "reschedule":

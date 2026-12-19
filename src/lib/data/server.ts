@@ -2,6 +2,7 @@
 // Pembaruan "real-time" memakai sinkronisasi bertahap tiap 3 detik selama tab terlihat.
 
 import type { PackageAction, RecipientRequest } from "../domain/actions";
+import type { LocationInput } from "../domain/location";
 import type { AccessAction, AnomalyRecord, AppUser, Dispute, Package, PublicStatus, RecipientLocation } from "../domain/types";
 import type { PhotoStats } from "../offline/queue";
 import { api, ApiError } from "./api-client";
@@ -108,6 +109,19 @@ export class ServerSource implements DataSource {
   async checkPhoto(packageId: string, stats: PhotoStats) {
     await api("/api/paket/cek-foto", { method: "POST", body: JSON.stringify({ package_id: packageId, stats }) }).catch(() => undefined);
     await this.sync().catch(() => undefined);
+  }
+
+  async saveLocation(packageId: string, lokasi: LocationInput) {
+    try {
+      const r = await api<{ ok: true; location: RecipientLocation }>("/api/paket/lokasi", {
+        method: "PUT",
+        body: JSON.stringify({ package_id: packageId, lokasi }),
+      });
+      await this.sync().catch(() => undefined);
+      return r;
+    } catch (e) {
+      return { ok: false as const, reason: (e as Error).message };
+    }
   }
 
   async importPerlinsos(period: string) {

@@ -116,6 +116,17 @@ function KelurahanHome({ user }: { user: AppUser }) {
         </div>
       </section>
       <ScanCta />
+      <Link
+        href="/petugas/alamat"
+        className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface p-4 hover:border-primary hover:bg-primary-soft/50"
+      >
+        <Icon name="edit_location" size={24} className="text-primary" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-label-lg">Data Alamat Pengantaran</span>
+          <span className="block text-body-md text-muted">Lengkapi lokasi rumah dan patokan penerima dari Perlinsos</span>
+        </span>
+        <Icon name="chevron_right" size={20} className="text-muted" />
+      </Link>
       <PackageSection title="Dalam perjalanan dari gudang" hint="Scan QR saat paket tiba untuk mencatat serah terima." list={incoming} now={now} empty="Tidak ada paket yang sedang dikirim dari gudang ke kelurahan ini." />
       <PackageSection title="Di kantor kelurahan" hint="Serahkan ke Agen Perlinsos: agen memindai QR saat mengambil paket." list={atOffice} now={now} empty="Semua paket sudah diambil Agen Perlinsos." />
       {verify.length > 0 && (
