@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "SAMPAI Petugas",
+    "slug": "sampai-petugas",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1D51"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "id.makassar.sampai.petugas",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Kamera digunakan untuk memindai QR paket dan memotret bukti terima bansos.",
+        "NSLocationWhenInUseUsageDescription": "Lokasi GPS real-time digunakan untuk rute pengantaran dan memastikan bukti terima dicatat di alamat penerima."
+      }
+    },
+    "android": {
+      "package": "id.makassar.sampai.petugas",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1D51",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan SAMPAI Petugas memakai kamera untuk memindai QR paket dan memotret bukti terima."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan SAMPAI Petugas memakai lokasi GPS untuk rute pengantaran dan validasi bukti terima."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Izinkan SAMPAI Petugas mengambil foto serah terima paket bansos."
+        }
+      ]
+    ]
+  }
+}

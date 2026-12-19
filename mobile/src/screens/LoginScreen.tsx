@@ -1,0 +1,272 @@
+import React, { useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useApp } from "../context/AppContext";
+import { fetchServerStatus } from "../lib/api";
+import { normalizeServerUrl } from "../lib/storage";
+import { COLORS, MONO_FONT, RADIUS, SPACING } from "../theme";
+import { Banner, Card, PrimaryButton, SecondaryButton } from "../components/UI";
+
+export function LoginScreen() {
+  const { serverUrl, updateServerUrl, login } = useApp();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [urlInput, setUrlInput] = useState(serverUrl);
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [serverCheck, setServerCheck] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const onTestServer = async () => {
+    setTesting(true);
+    setServerCheck(null);
+    const clean = await updateServerUrl(urlInput);
+    setUrlInput(clean);
+    try {
+      const st = await fetchServerStatus(clean);
+      setServerCheck({
+        ok: st.mysql,
+        text: st.mysql
+          ? `Terhubung ke ${clean} (MySQL aktif${st.gemini ? ", cek foto AI aktif" : ""}).`
+          : `Server menjawab di ${clean}, tetapi database MySQL belum aktif${st.mysql_reason ? `: ${st.mysql_reason}` : "."}`,
+      });
+    } catch (err) {
+      setServerCheck({
+        ok: false,
+        text: err instanceof Error ? err.message : `Tidak dapat menjangkau ${clean}.`,
+      });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const onSubmit = async () => {
+    if (!email.trim() || !password) {
+      setError("Isi email petugas dan kata sandi terlebih dahulu.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const clean = normalizeServerUrl(urlInput);
+    const res = await login(email, password, clean);
+    setBusy(false);
+    if (!res.ok) setError(res.error);
+  };
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.hero}>
+            <View style={styles.logoMark}>
+              <MaterialIcons name="local-shipping" size={28} color={COLORS.onNavy} />
+            </View>
+            <Text style={styles.brand}>SAMPAI Petugas</Text>
+            <Text style={styles.subtitle}>
+              Aplikasi lapangan untuk scan QR serah terima, rute antar, foto bukti terima, dan GPS real-time.
+            </Text>
+          </View>
+
+          <Card style={styles.formCard}>
+            <Text style={styles.formTitle}>Masuk akun petugas</Text>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Email petugas</Text>
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="nama@makassar.go.id"
+                placeholderTextColor={COLORS.textMuted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                style={styles.input}
+                returnKeyType="next"
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Kata sandi</Text>
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Masukkan kata sandi"
+                placeholderTextColor={COLORS.textMuted}
+                secureTextEntry
+                style={styles.input}
+                returnKeyType="done"
+                onSubmitEditing={onSubmit}
+              />
+            </View>
+
+            {error ? <Banner text={error} tone="danger" /> : null}
+
+            <PrimaryButton
+              title={busy ? "Memeriksa akun..." : "Masuk"}
+              icon="login"
+              onPress={onSubmit}
+              loading={busy}
+            />
+
+            <Pressable
+              onPress={() => setShowServerConfig((v) => !v)}
+              style={styles.serverToggle}
+            >
+              <MaterialIcons name="dns" size={18} color={COLORS.textMuted} />
+              <Text style={styles.serverToggleText}>
+                Server: <Text style={styles.mono}>{urlInput}</Text>
+              </Text>
+              <MaterialIcons
+                name={showServerConfig ? "expand-less" : "expand-more"}
+                size={20}
+                color={COLORS.textMuted}
+              />
+            </Pressable>
+
+            {showServerConfig ? (
+              <View style={styles.serverBox}>
+                <Text style={styles.label}>Alamat server SAMPAI</Text>
+                <Text style={styles.helper}>
+                  Jika memakai HP fisik di Wi-Fi yang sama, pakai alamat IP komputer (contoh: http://192.168.1.11:3005).
+                </Text>
+                <TextInput
+                  value={urlInput}
+                  onChangeText={setUrlInput}
+                  placeholder="http://192.168.1.11:3005"
+                  placeholderTextColor={COLORS.textMuted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  style={[styles.input, { fontFamily: MONO_FONT, fontSize: 13 }]}
+                />
+                <SecondaryButton
+                  title={testing ? "Mengecek koneksi..." : "Uji koneksi server"}
+                  icon="wifi-tethering"
+                  onPress={onTestServer}
+                  disabled={testing}
+                />
+                {serverCheck ? (
+                  <Banner
+                    text={serverCheck.text}
+                    tone={serverCheck.ok ? "success" : "danger"}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+          </Card>
+
+          <Text style={styles.footerNote}>
+            Khusus Petugas Gudang, Petugas Kelurahan, dan Agen Perlinsos. Warga dan Admin Dinsos tetap memakai web SAMPAI.
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: COLORS.navy,
+  },
+  scroll: {
+    flexGrow: 1,
+    padding: SPACING.lg,
+    justifyContent: "center",
+    gap: SPACING.lg,
+  },
+  hero: {
+    gap: SPACING.sm,
+  },
+  logoMark: {
+    width: 52,
+    height: 52,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brand: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: COLORS.onNavy,
+    letterSpacing: -0.4,
+  },
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: COLORS.onNavyMuted,
+  },
+  formCard: {
+    gap: SPACING.md,
+  },
+  formTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: COLORS.text,
+  },
+  field: {
+    gap: 6,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.text,
+  },
+  helper: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.textMuted,
+  },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    fontSize: 16,
+    color: COLORS.text,
+    backgroundColor: COLORS.surface,
+  },
+  serverToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingTop: SPACING.xs,
+  },
+  serverToggleText: {
+    flex: 1,
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  mono: {
+    fontFamily: MONO_FONT,
+    color: COLORS.navy,
+  },
+  serverBox: {
+    gap: SPACING.sm,
+    paddingTop: SPACING.sm,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  footerNote: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.onNavyMuted,
+    textAlign: "center",
+  },
+});
