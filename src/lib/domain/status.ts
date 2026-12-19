@@ -1,7 +1,7 @@
 import type { AppUser, Package, PackageStatus, Role, Stage } from "./types";
 
 export const STATUS_LABEL: Record<PackageStatus, string> = {
-  TERVALIDASI: "Tervalidasi di gudang",
+  TERVALIDASI: "Daftar penerima dari Perlinsos (data simulasi)",
   KELUAR_GUDANG: "Keluar gudang",
   DI_KELURAHAN: "Di kantor kelurahan",
   DALAM_PENGANTARAN: "Dalam pengantaran",
@@ -11,7 +11,7 @@ export const STATUS_LABEL: Record<PackageStatus, string> = {
 
 /** Penjelasan untuk warga, bahasa sehari-hari */
 export const STATUS_WARGA: Record<PackageStatus, string> = {
-  TERVALIDASI: "Paket Anda sudah terdaftar dan sedang disiapkan di gudang penyalur.",
+  TERVALIDASI: "Paket Anda terdaftar dalam daftar penerima dari Perlinsos (data simulasi) dan sedang disiapkan di gudang penyalur.",
   KELUAR_GUDANG: "Paket sudah berangkat dari gudang menuju kantor kelurahan.",
   DI_KELURAHAN: "Paket sudah sampai di kantor kelurahan dan menunggu diantar.",
   DALAM_PENGANTARAN: "Petugas sedang mengantar paket ke rumah Anda.",
@@ -27,7 +27,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  VALIDASI: "Validasi sasaran",
+  VALIDASI: "Daftar penerima dari Perlinsos (data simulasi)",
   GUDANG: "Gudang",
   KELURAHAN: "Kelurahan",
   AGEN: "Petugas antar",

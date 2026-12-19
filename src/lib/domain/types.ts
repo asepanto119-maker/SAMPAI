@@ -65,7 +65,7 @@ export interface Package {
   kelurahan: string;
   rt_rw: string;
   recipient_masked_name: string;
-  /** Rujukan ke data sasaran (simulasi DTSEN), bukan NIK */
+  /** Rujukan acak ke daftar penerima dari Perlinsos (data simulasi), bukan NIK */
   recipient_ref_hash: string;
   /** Hash dari 4 digit + kelurahan + salt; dipakai untuk cek status warga */
   lookup_key_hash: string;

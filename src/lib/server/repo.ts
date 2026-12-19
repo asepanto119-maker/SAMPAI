@@ -7,7 +7,8 @@ import { actionPhoto, buildFromAction, clampActionTime, type PackageAction, type
 import { applyPhotoCheck, buildDispute, buildRecipient, toPublicStatus } from "../domain/mutations";
 import { lookupKeyHash } from "../domain/hash";
 import { newId, normalizePackageCode, normalizeTicketCode } from "../domain/codes";
-import { kelurahanByName } from "../seed/kelurahan";
+import { kelurahanByName, KELURAHAN } from "../seed/kelurahan";
+import { buildPackagesFromPerlinsos, getMockPerlinsosList } from "../domain/perlinsos";
 import { canSeeLocation, checkDeliveryDistance, sanitizeLocationInput, verifyByProof } from "../domain/location";
 import type {
   AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package, PublicStatus, RecipientLocation, Role,
@@ -280,6 +281,40 @@ export async function savePhotoCheck(user: AppUser, packageId: string, check: { 
 }
 
 /* ---------------- Admin Dinsos ---------------- */
+
+export async function importPerlinsosRecipients(user: AppUser, period: string) {
+  // Versi produksi terhubung ke Perlinsos lewat SPLP (Sistem Penghubung Layanan Pemerintah).
+  const recipients = getMockPerlinsosList(period);
+  const [rows] = await db().query<Row[]>("SELECT id, recipient_ref_hash FROM packages");
+  const existingIds = new Set(rows.map((r) => String(r.id)));
+  const existingRefs = new Set(rows.map((r) => String(r.recipient_ref_hash)));
+  const { created, skipped } = await buildPackagesFromPerlinsos(
+    recipients,
+    period,
+    KELURAHAN,
+    user,
+    Date.now(),
+    lookupSalt(),
+    existingIds,
+    existingRefs,
+  );
+  if (created.length > 0) {
+    await tx(async (c) => {
+      for (const item of created) {
+        const seq = await nextSeq(c);
+        await c.query("INSERT INTO packages SET ?", [packageToRow(item.pkg, seq)]);
+        await c.query("INSERT INTO handover_logs SET ?", [logToRow(item.log, seq)]);
+      }
+    });
+  }
+  return {
+    ok: true as const,
+    period,
+    imported: created.length,
+    skipped,
+    packages: created.map((c) => c.pkg),
+  };
+}
 
 export async function createRecipient(user: AppUser, req: RecipientRequest) {
   const kel = kelurahanByName(req.kelurahan);

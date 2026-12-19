@@ -5,7 +5,7 @@ import type { IconName } from "@/components/ui/Icon";
 import type { HandoverLog, PackageStatus, PublicStatus } from "./domain/types";
 
 const STEP: Record<PackageStatus, { title: (kel: string) => string; icon: IconName }> = {
-  TERVALIDASI: { title: () => "Lolos validasi, QR diterbitkan", icon: "qr_code_2" },
+  TERVALIDASI: { title: () => "Daftar penerima dari Perlinsos (data simulasi), QR diterbitkan", icon: "qr_code_2" },
   KELUAR_GUDANG: { title: (k) => `Keluar gudang menuju Kel. ${k}`, icon: "local_shipping" },
   DI_KELURAHAN: { title: (k) => `Diterima di kantor Kel. ${k}`, icon: "apartment" },
   DALAM_PENGANTARAN: { title: () => "Diambil petugas antar", icon: "route" },

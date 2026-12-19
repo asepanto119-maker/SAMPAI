@@ -5,7 +5,7 @@ import type { PackageAction, RecipientRequest } from "../domain/actions";
 import type { AccessAction, AnomalyRecord, AppUser, Dispute, Package, PublicStatus, RecipientLocation } from "../domain/types";
 import type { PhotoStats } from "../offline/queue";
 import { api, ApiError } from "./api-client";
-import { EMPTY_SNAPSHOT, type ActionResult, type DataSource, type FollowUpDisputeRequest, type NewDisputeRequest, type PublicQuery, type Snapshot } from "./source";
+import { EMPTY_SNAPSHOT, type ActionResult, type DataSource, type FollowUpDisputeRequest, type ImportPerlinsosResult, type NewDisputeRequest, type PublicQuery, type Snapshot } from "./source";
 
 const POLL_MS = 3_000;
 
@@ -108,6 +108,16 @@ export class ServerSource implements DataSource {
   async checkPhoto(packageId: string, stats: PhotoStats) {
     await api("/api/paket/cek-foto", { method: "POST", body: JSON.stringify({ package_id: packageId, stats }) }).catch(() => undefined);
     await this.sync().catch(() => undefined);
+  }
+
+  async importPerlinsos(period: string) {
+    try {
+      const r = await api<ImportPerlinsosResult>("/api/perlinsos-mock", { method: "POST", body: JSON.stringify({ period }) });
+      await this.sync().catch(() => undefined);
+      return r;
+    } catch (e) {
+      return { ok: false as const, reason: (e as Error).message };
+    }
   }
 
   async addRecipient(req: RecipientRequest) {

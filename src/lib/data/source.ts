@@ -35,6 +35,14 @@ export interface FollowUpDisputeRequest {
   note: string;
 }
 
+export interface ImportPerlinsosResult {
+  ok: true;
+  period: string;
+  imported: number;
+  skipped: number;
+  packages: Package[];
+}
+
 export type ActionResult = { ok: true; pkg: Package } | { ok: false; reason: string; retryable?: boolean };
 
 export interface DataSource {
@@ -50,6 +58,7 @@ export interface DataSource {
   /** Pemeriksaan foto bukti (Gemini/aturan) setelah bukti terima tersimpan */
   checkPhoto(packageId: string, stats: PhotoStats): Promise<void>;
   addRecipient(req: RecipientRequest, user: AppUser): Promise<{ ok: true; pkg: Package; kode4: string; location: RecipientLocation } | { ok: false; reason: string }>;
+  importPerlinsos(period: string, user: AppUser): Promise<ImportPerlinsosResult | { ok: false; reason: string }>;
 
   saveAnomalyRecord(rec: AnomalyRecord): Promise<void>;
   updateDispute(id: string, patch: Partial<Pick<Dispute, "status" | "response_note">>): Promise<void>;

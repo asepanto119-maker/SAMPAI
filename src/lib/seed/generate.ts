@@ -214,7 +214,7 @@ export async function generateSeed(opts: SeedOptions): Promise<SeedData> {
         sanggah_aktif: false,
         delivery_proof: null,
       };
-      addLog(p, "DITERBITKAN", "VALIDASI", "GUDANG", "TERVALIDASI", { ...SYSTEM_ACTOR, role: "admin_dinsos" }, periodStart, null, "Lolos validasi sasaran, QR diterbitkan");
+      addLog(p, "DITERBITKAN", "VALIDASI", "GUDANG", "TERVALIDASI", { ...SYSTEM_ACTOR, role: "admin_dinsos" }, periodStart, null, "Daftar penerima dari Perlinsos (data simulasi), QR diterbitkan");
 
       const setHolder = (u: AppUser | null) => {
         p.current_holder_uid = u?.uid ?? null;
@@ -401,7 +401,7 @@ function buildSeedLocations(packages: Package[], homes: Map<string, GeoPoint>, s
       sumber_lokasi: r() < 0.55 ? "gps" : "geser_peta",
       akurasi_meter: 4 + Math.floor(r() * 22),
       lokasi_diverifikasi: proof ? distanceM(proof, home) <= VERIFIKASI_RADIUS_M : false,
-      diperbarui_oleh: "Data simulasi DTSEN",
+      diperbarui_oleh: "Daftar penerima dari Perlinsos (data simulasi)",
       diperbarui_pada: at,
       simulasi: true,
     };

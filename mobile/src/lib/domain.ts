@@ -14,7 +14,7 @@ export const MAX_RESCHEDULE = 2;
 export const DELAY_THRESHOLD_MS = 24 * 3_600_000;
 
 export const STATUS_LABEL: Record<PackageStatus, string> = {
-  TERVALIDASI: "Tervalidasi di gudang",
+  TERVALIDASI: "Daftar penerima dari Perlinsos (data simulasi)",
   KELUAR_GUDANG: "Keluar gudang",
   DI_KELURAHAN: "Di kantor kelurahan",
   DALAM_PENGANTARAN: "Dalam pengantaran",
@@ -30,7 +30,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  VALIDASI: "Validasi sasaran",
+  VALIDASI: "Daftar penerima dari Perlinsos (data simulasi)",
   GUDANG: "Gudang",
   KELURAHAN: "Kelurahan",
   AGEN: "Petugas antar",

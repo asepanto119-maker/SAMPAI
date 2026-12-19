@@ -3,7 +3,7 @@
 import type { AppUser } from "../domain/types";
 import { KELURAHAN } from "./kelurahan";
 
-export const SYSTEM_ACTOR = { uid: "sistem_validasi", name: "Validasi sasaran (simulasi DTSEN)" } as const;
+export const SYSTEM_ACTOR = { uid: "sistem_validasi", name: "Daftar penerima dari Perlinsos (data simulasi)" } as const;
 
 export const DEMO_USERS: AppUser[] = [
   { uid: "gudang_01", name: "Petugas Gudang Panaikang", role: "petugas_gudang", kelurahan: null },

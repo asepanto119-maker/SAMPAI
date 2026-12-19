@@ -14,6 +14,7 @@ import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { LocationPicker, type PickedLocation } from "@/components/location/LocationPicker";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/States";
+import { PerlinsosImportPanel } from "@/components/dinsos/PerlinsosImportPanel";
 
 const PAGE = 25;
 const ITEMS = ["Beras 10 kg + Sembako", "Beras 10 kg", "Beras 10 kg + Paket Gizi Lansia"];
@@ -92,8 +93,9 @@ export default function PenerimaPage() {
     <div>
       <PageHeader
         title="Input penerima"
-        desc="Menambah penerima ke data DTSEN. Bukan modul penetapan kelayakan."
+        desc="Daftar penerima dari Perlinsos (data simulasi). Bukan modul penetapan kelayakan."
       />
+      <PerlinsosImportPanel />
       <div className="grid gap-6 xl:grid-cols-[460px_1fr]">
         <section aria-labelledby="tambah" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
           <h2 id="tambah" className="text-headline-md">Tambah penerima</h2>
@@ -272,7 +274,7 @@ export default function PenerimaPage() {
             </>
           )}
           <p className="mt-3 text-body-md text-muted">
-            Paket baru berstatus tervalidasi di gudang. Cetak QR-nya dari akun Petugas Gudang. <ButtonLink href="/dinsos" variant="ghost">Kembali ke ringkasan</ButtonLink>
+            Paket baru masuk sebagai daftar penerima dari Perlinsos (data simulasi). Cetak QR-nya dari akun Petugas Gudang. <ButtonLink href="/dinsos" variant="ghost">Kembali ke ringkasan</ButtonLink>
           </p>
         </section>
       </div>

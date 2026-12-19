@@ -10,7 +10,8 @@ import { actionPhoto, buildFromAction, type PackageAction, type RecipientRequest
 import type { AccessAction, AccessLog, AnomalyRecord, AppUser, Dispute, DisputeMessage, HandoverLog, Package, RecipientLocation } from "../domain/types";
 import { checkDeliveryDistance, sanitizeLocationInput, verifyByProof } from "../domain/location";
 import { newId } from "../domain/codes";
-import { kelurahanByName } from "../seed/kelurahan";
+import { kelurahanByName, KELURAHAN } from "../seed/kelurahan";
+import { buildPackagesFromPerlinsos, getMockPerlinsosList } from "../domain/perlinsos";
 import type { PhotoStats } from "../offline/queue";
 import { checkPhotoRemote, photoCheckByRules } from "./photo-check-client";
 import type { ActionResult, DataSource, FollowUpDisputeRequest, NewDisputeRequest, PublicQuery, Snapshot } from "./source";
@@ -201,6 +202,36 @@ export class LocalDemoSource implements DataSource {
     if (!current) return;
     await this.put("packages", [applyPhotoCheck(current, r.status, r.note, r.source)]);
     this.emit();
+  }
+
+  async importPerlinsos(period: string, user: AppUser) {
+    await this.start();
+    // Versi produksi terhubung ke Perlinsos lewat SPLP (Sistem Penghubung Layanan Pemerintah).
+    const recipients = getMockPerlinsosList(period);
+    const existingIds = new Set(this.snap.packages.map((p) => p.id));
+    const existingRefs = new Set(this.snap.packages.map((p) => p.recipient_ref_hash));
+    const { created, skipped } = await buildPackagesFromPerlinsos(
+      recipients,
+      period,
+      KELURAHAN,
+      user,
+      Date.now(),
+      DEMO_SALT,
+      existingIds,
+      existingRefs,
+    );
+    if (created.length > 0) {
+      await this.put("packages", created.map((c) => c.pkg));
+      await this.put("logs", created.map((c) => c.log));
+      this.emit();
+    }
+    return {
+      ok: true as const,
+      period,
+      imported: created.length,
+      skipped,
+      packages: created.map((c) => c.pkg),
+    };
   }
 
   async addRecipient(req: RecipientRequest, user: AppUser) {

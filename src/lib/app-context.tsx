@@ -8,7 +8,7 @@ import { fetchStatus, preferredMode, setMode as persistMode, type ServiceStatus 
 import { LocalDemoSource } from "./data/local";
 import { ServerSource } from "./data/server";
 import { api, getToken, setToken } from "./data/api-client";
-import type { DataMode, DataSource, FollowUpDisputeRequest, NewDisputeRequest, PublicQuery, Snapshot } from "./data/source";
+import type { DataMode, DataSource, FollowUpDisputeRequest, ImportPerlinsosResult, NewDisputeRequest, PublicQuery, Snapshot } from "./data/source";
 import { EMPTY_SNAPSHOT } from "./data/source";
 import { detectAnomalies } from "./domain/rules";
 import { KELURAHAN, kelurahanByName } from "./seed/kelurahan";
@@ -53,6 +53,7 @@ interface AppCtx {
   deliver(pkgId: string, input: { point: CapturedPoint; face_verified: boolean; face_score: number }, photo: string, stats: PhotoStats): Promise<ActionResult>;
   reschedule(pkgId: string, input: Omit<RescheduleInput, "has_photo">, photo: string): Promise<ActionResult>;
   addRecipient(req: RecipientRequest): Promise<{ ok: true; pkg: Package; kode4: string; location: RecipientLocation } | { ok: false; reason: string }>;
+  importPerlinsos(period: string): Promise<ImportPerlinsosResult | { ok: false; reason: string }>;
   anomalyAction(a: Anomaly, action: AnomalyAction["action"], note: string | null): Promise<void>;
   ensureAnomalySummary(a: Anomaly, force?: boolean): Promise<void>;
   publicLookup(q: PublicQuery): ReturnType<DataSource["publicLookup"]>;
@@ -343,6 +344,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       submit({ kind: "deliver", package_id: pkgId, at: Date.now(), point: input.point, face_verified: input.face_verified, face_score: input.face_score, photo_data_url: photo }, stats),
     reschedule: (pkgId, input, photo) =>
       submit({ kind: "reschedule", package_id: pkgId, at: Date.now(), point: input.point, reason: input.reason, date: input.date, session: input.session, photo_data_url: photo }),
+    importPerlinsos: async (period) => {
+      const src = sourceRef.current;
+      if (!src || !user) return { ok: false, reason: "Silakan masuk sebagai Admin Dinsos." };
+      return src.importPerlinsos(period, user);
+    },
     addRecipient: async (req) => {
       const src = sourceRef.current;
       if (!src || !user) return { ok: false, reason: "Silakan masuk sebagai Admin Dinsos." };
