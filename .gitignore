@@ -26,3 +26,10 @@ Thumbs.db
 
 # Sertifikat HTTPS lokal dari npm run dev:hp
 certificates/
+
+# Aplikasi mobile Expo
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/ios/
+mobile/android/
