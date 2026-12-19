@@ -27,6 +27,7 @@ import type { RootStackParamList } from "../navigation";
 import type { Package, RecipientLocation } from "../types";
 import { COLORS, MONO_FONT, RADIUS, SPACING } from "../theme";
 import { FLOATING_BAR_CLEARANCE } from "../components/FloatingTabBar";
+import { RouteMapView } from "../components/RouteMapView";
 import {
   Badge,
   Banner,
@@ -268,6 +269,38 @@ export function RouteScreen() {
             />
           </View>
         </Card>
+
+        {/* Peta Titik Kunjungan (Leaflet + OpenStreetMap, sama seperti /petugas/rute di web) */}
+        {ordered.length > 0 ? (
+          <View style={{ gap: SPACING.xs }}>
+            <RouteMapView
+              stops={ordered.map((s, idx) => ({
+                id: s.pkg.id,
+                order: idx + 1,
+                lat: s.loc.lat,
+                lng: s.loc.lng,
+                label: `${idx + 1}. ${s.pkg.recipient_masked_name} (${s.pkg.id})`,
+                done: s.done,
+              }))}
+              current={gps.point ? { lat: gps.point.lat, lng: gps.point.lng } : null}
+              height={240}
+            />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, paddingHorizontal: 4 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: COLORS.primary }} />
+                <Text style={{ fontSize: 11, color: COLORS.textMuted }}>Belum diantar</Text>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: COLORS.success }} />
+                <Text style={{ fontSize: 11, color: COLORS.textMuted }}>Sudah diterima</Text>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: COLORS.navy }} />
+                <Text style={{ fontSize: 11, color: COLORS.textMuted }}>Posisi Anda</Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
 
         {withoutLoc > 0 ? (
           <Banner
