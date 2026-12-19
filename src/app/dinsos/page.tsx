@@ -115,6 +115,14 @@ export default function RingkasanPage() {
         }
       />
 
+      <p className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-primary-soft px-4 py-3 text-body-md text-on-primary-soft">
+        <Icon name="info" size={18} className="mt-0.5 shrink-0" />
+        <span>
+          <strong>Perlinsos menentukan siapa yang berhak. SAMPAI memastikan bantuannya sampai.</strong>{" "}
+          Penentuan kelayakan penerima dilakukan oleh Perlinsos Digital (Kemensos). Dashboard ini mengelola penyaluran dari daftar penerima dari Perlinsos (data simulasi).
+        </span>
+      </p>
+
       <p className="sr-only" aria-live="polite" role="status">
         {live}
       </p>

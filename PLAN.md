@@ -5,6 +5,15 @@ Status: **disetujui dengan penyesuaian (18 Des 2026). Tahap 0 sampai 9 selesai d
 
 ---
 
+## Perubahan 19 Des 2026: Penyelarasan dengan Perlinsos Digital
+
+Posisi produk: **"Perlinsos menentukan siapa yang berhak. SAMPAI memastikan bantuannya sampai."**
+1. **"Sasaran tervalidasi" → "Daftar penerima dari Perlinsos (data simulasi)"**: tidak ada logika cek kelayakan di SAMPAI. Ditambah fitur **Impor daftar penerima layak** (`/api/perlinsos-mock`, komentar produksi lewat SPLP, tanpa NIK) yang otomatis membuat paket + QR per penerima.
+2. **"Usulkan warga layak" → arahkan ke Perlinsos**: tidak ada tabel `citizen_reports` maupun tipe `usulan_warga_layak` (repo memakai `disputes`). Halaman `/warga/sanggah` menampilkan kartu informasi dengan tombol **"Buka Perlinsos"** ke `https://perlinsos.kemensos.go.id/` (tab baru, label aksesibel) dan catatan bantuan Agen Perlinsos RT/RW. Kategori sanggah penyaluran: *Paket belum sampai*, *Isi paket tidak sesuai*, dan *Penerima sudah pindah domisili* (`PINDAH_DOMISILI`).
+3. **Layar 17 "Input Data Warga" → "Data Alamat Pengantaran"**: hanya melengkapi lokasi rumah & patokan penerima yang sudah ada di daftar Perlinsos (tanpa kolom NIK dan tanpa kolom kelayakan/kondisi ekonomi). Tersedia untuk Admin Dinsos (`/dinsos/penerima`) dan Petugas Kelurahan (`/petugas/alamat`). Indikator *Alamat lengkap* / *Alamat belum diisi*; paket hanya bisa masuk status `DALAM_PENGANTARAN` bila lokasi rumah sudah diisi.
+
+---
+
 ## Perubahan 18 Des 2026: Firebase diganti MySQL
 
 Atas permintaan tim, Firebase dihapus seluruhnya dan diganti **MySQL** (lokal: Laragon MySQL 8). Konsekuensinya:

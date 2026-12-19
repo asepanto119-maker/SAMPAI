@@ -61,7 +61,17 @@ Lingkungan uji: Windows 11, Node 26, Laragon MySQL 8.0.30, build produksi Next.j
 | Item | Catatan |
 | :-- | :-- |
 | Deploy ke Vercel | Tidak ada konfigurasi Vercel. Mode MySQL butuh MySQL yang bisa diakses dari internet |
-| Posisi produk "Perlinsos menentukan siapa yang berhak, SAMPAI memastikan bantuannya sampai" | README dan UI masih memakai rumusan DTSEN/Dukcapil; belum ada rujukan ke Perlinsos Digital |
+| Posisi produk "Perlinsos menentukan siapa yang berhak, SAMPAI memastikan bantuannya sampai" | Selesai (19 Des 2026): impor daftar penerima dari Perlinsos (simulasi), arahan pendaftaran/kelayakan ke Perlinsos di halaman warga, Layar 17 menjadi Data Alamat Pengantaran, teks Dashboard Dinsos, Privasi, dan README diperbarui |
+
+### Penyesuaian Perlinsos Digital (19 Des 2026)
+
+| Penyesuaian | Commit | Status & catatan |
+| :-- | :-- | :-- |
+| 1. "Sasaran tervalidasi" → "Daftar penerima dari Perlinsos (data simulasi)" | `a1f3a27` | Ditambah `src/lib/domain/perlinsos.ts`, `/api/perlinsos-mock` (komentar SPLP, tanpa NIK), panel impor di `/dinsos/penerima`. Tidak ditemukan logika cek kelayakan untuk dihapus. Enum internal `TERVALIDASI` tetap sesuai aturan `CLAUDE.md`. |
+| 2. "Usulkan warga layak" → arahkan ke Perlinsos | `c140e90` | Tidak ditemukan tabel `citizen_reports` maupun tipe `usulan_warga_layak` (repo memakai `disputes`). Ditambah kartu informasi + tautan tab baru ke `https://perlinsos.kemensos.go.id/` di `/warga/sanggah`, serta kategori `PINDAH_DOMISILI` ("Penerima sudah pindah domisili"). |
+| 3. Layar 17 → "Data Alamat Pengantaran" | `a8c4ca1` | Komponen bersama `DeliveryAddressEditor`, akses Admin Dinsos (`/dinsos/penerima`) dan Petugas Kelurahan (`/petugas/alamat`), API `/api/paket/lokasi` (tanpa koordinat ke kelurahan di daftar), indikator *Alamat lengkap* / *Alamat belum diisi*. Aturan `DALAM_PENGANTARAN` wajib lokasi rumah ditegakkan di domain, Mode Demo, dan server. |
+
+*Catatan pengujian:* `npm run check` (44/44 unit test, lint, typecheck, cek kata) lulus; uji alur langsung di browser (375 px dan 1280 px) untuk ketiga penyesuaian ini masih perlu dijalankan pada server aktif (lihat daftar di atas).
 | Unit test aplikasi mobile | Belum ada berkas uji di `mobile/` |
 
 ## ⚠️ Bermasalah atau melanggar aturan

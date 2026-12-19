@@ -3,7 +3,15 @@
 **Sistem Pelacakan Penyaluran Bansos dari gudang sampai ke tangan warga.**
 Prototipe Makassar Hackathon 2026 (tema E-Governance) oleh Tim Rahasia Negara. Seluruh data adalah data simulasi Kota Makassar.
 
-SAMPAI melengkapi sistem bansos nasional: DTSEN dan Dukcapil menetapkan siapa yang berhak, SAMPAI memastikan bansos barang benar-benar sampai. Setiap paket punya kode acak tanpa NIK, setiap perpindahan tangan dipindai dengan titik GPS dan waktu WITA, dan kejanggalan terdeteksi otomatis.
+SAMPAI melengkapi sistem bansos nasional: **Perlinsos menentukan siapa yang berhak. SAMPAI memastikan bantuannya sampai.** Setiap paket punya kode acak tanpa NIK, setiap perpindahan tangan dipindai dengan titik GPS dan waktu WITA, dan kejanggalan terdeteksi otomatis.
+
+## Hubungan dengan Perlinsos Digital
+
+> "Perlinsos menentukan siapa yang berhak. SAMPAI memastikan bantuannya sampai."
+
+- **Perlinsos Digital (Kemensos)** mengurus pendaftaran penerima, verifikasi kelayakan, verifikasi wajah, dan sanggah kelayakan.
+- **SAMPAI** mengurus tahap penyaluran: mengimpor daftar penerima layak dari Perlinsos (pada prototipe ini lewat endpoint simulasi `/api/perlinsos-mock`, produksi lewat SPLP), melengkapi alamat pengantaran, menerbitkan paket ber-QR, mencatat serah terima gudang sampai tangan warga, mendeteksi kejanggalan dengan keputusan petugas (Human-in-the-Loop), serta menindaklanjuti sanggah penyaluran (*paket belum sampai*, *isi paket tidak sesuai*, dan *penerima sudah pindah domisili*).
+- Halaman sanggah warga mengarahkan pendaftaran baru atau usulan warga layak langsung ke `https://perlinsos.kemensos.go.id/`.
 
 | Antarmuka | Rute | Untuk |
 | :-- | :-- | :-- |

@@ -13,6 +13,13 @@ export default function PrivasiPage() {
         </p>
       </header>
 
+      <section aria-labelledby="peran">
+        <h2 id="peran" className="text-headline-md">Peran Perlinsos Digital dan SAMPAI</h2>
+        <p className="mt-2">
+          Penentuan siapa yang berhak menerima bantuan (pendaftaran, verifikasi kelayakan, dan sanggah kelayakan) dilakukan oleh Perlinsos Digital (Kemensos). SAMPAI hanya mengelola tahap penyaluran: menerima daftar penerima dari Perlinsos (data simulasi pada prototipe ini), melacak paket ber-QR hingga tangan warga, dan menindaklanjuti sanggah penyaluran.
+        </p>
+      </section>
+
       <section aria-labelledby="dikumpulkan">
         <h2 id="dikumpulkan" className="text-headline-md">Data yang dicatat</h2>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-6">
