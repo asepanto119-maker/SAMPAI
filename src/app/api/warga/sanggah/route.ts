@@ -7,7 +7,7 @@ import type { Dispute } from "@/lib/domain/types";
 
 export const runtime = "nodejs";
 
-const CATEGORIES: Dispute["category"][] = ["BELUM_DITERIMA", "TIDAK_UTUH", "LAINNYA"];
+const CATEGORIES: Dispute["category"][] = ["BELUM_DITERIMA", "TIDAK_UTUH", "PINDAH_DOMISILI", "LAINNYA"];
 
 export async function POST(req: Request) {
   if (!dbConfigured()) return Response.json({ error: "Layanan sanggah belum dikonfigurasi (DATABASE_URL)." }, { status: 503 });

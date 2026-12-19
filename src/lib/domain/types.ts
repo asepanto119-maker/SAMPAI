@@ -153,7 +153,7 @@ export type Anomaly = DetectedAnomaly & {
   history: AnomalyAction[];
 };
 
-export type DisputeCategory = "BELUM_DITERIMA" | "TIDAK_UTUH" | "LAINNYA";
+export type DisputeCategory = "BELUM_DITERIMA" | "TIDAK_UTUH" | "PINDAH_DOMISILI" | "LAINNYA";
 export type DisputeStatus = "BARU" | "DIPROSES" | "SELESAI";
 
 export interface DisputeMessage {

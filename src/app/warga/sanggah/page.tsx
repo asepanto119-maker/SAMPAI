@@ -22,9 +22,12 @@ export default function SanggahWargaPage() {
   );
 }
 
+const CITIZEN_CATEGORIES: DisputeCategory[] = ["BELUM_DITERIMA", "TIDAK_UTUH", "PINDAH_DOMISILI"];
+
 const HINT: Record<DisputeCategory, string> = {
   BELUM_DITERIMA: "Status di aplikasi tertulis diterima, padahal paket belum sampai ke tangan Anda.",
-  TIDAK_UTUH: "Paket diterima tetapi isinya kurang atau rusak.",
+  TIDAK_UTUH: "Paket diterima tetapi isi paket kurang, rusak, atau tidak sesuai.",
+  PINDAH_DOMISILI: "Diteruskan ke Admin Dinsos untuk penyesuaian alamat pengantaran.",
   LAINNYA: "Kendala lain terkait penyaluran, misalnya diminta pungutan.",
 };
 
@@ -62,9 +65,35 @@ function Form() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-display-sm text-navy">Ajukan sanggah</h1>
-        <p className="mt-1 text-body-lg text-muted">Laporkan bila paket belum Anda terima, tidak utuh, atau ada kendala lain.</p>
+        <h1 className="text-display-sm text-navy">Ajukan sanggah penyaluran</h1>
+        <p className="mt-1 text-body-lg text-muted">Laporkan bila paket belum sampai, isi paket tidak sesuai, atau penerima sudah pindah domisili.</p>
       </div>
+
+      <section aria-labelledby="daftar-perlinsos" className="flex flex-col gap-3 rounded-xl border border-primary/40 bg-primary-soft p-5 text-on-primary-soft">
+        <div className="flex items-start gap-3">
+          <Icon name="info" size={24} className="mt-0.5 shrink-0" />
+          <div className="flex flex-col gap-2">
+            <h2 id="daftar-perlinsos" className="text-headline-md text-navy">Pendaftaran & sanggah kelayakan</h2>
+            <p className="text-body-lg">
+              Ingin mendaftar atau mengusulkan warga yang belum menerima bansos? Pendaftaran dan sanggah kelayakan dilakukan di Perlinsos.
+            </p>
+            <p className="text-body-md">
+              Tidak bisa mendaftar sendiri? Minta bantuan Agen Perlinsos di RT/RW Anda.
+            </p>
+          </div>
+        </div>
+        <a
+          href="https://perlinsos.kemensos.go.id/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Buka Perlinsos (membuka situs resmi pemerintah di tab baru)"
+          className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-md bg-navy px-5 text-label-lg text-on-navy hover:opacity-90"
+        >
+          <span>Buka Perlinsos (tab baru)</span>
+          <Icon name="travel_explore" size={18} />
+        </a>
+      </section>
+
       <form
         noValidate
         className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-5"
@@ -92,7 +121,7 @@ function Form() {
 
         <fieldset aria-describedby={errors.category ? "err-kategori" : undefined} className="flex flex-col gap-2">
           <legend className="text-label-lg">Jenis kendala</legend>
-          {(Object.keys(DISPUTE_CATEGORY_LABEL) as DisputeCategory[]).map((c) => (
+          {CITIZEN_CATEGORIES.map((c) => (
             <label key={c} className={`flex min-h-14 items-start gap-3 rounded-md border p-3 ${category === c ? "border-primary bg-primary-soft" : "border-border-strong"}`}>
               <input type="radio" name="kategori" checked={category === c} onChange={() => setCategory(c)} className="mt-1 h-5 w-5 accent-[#1e5bef]" />
               <span>

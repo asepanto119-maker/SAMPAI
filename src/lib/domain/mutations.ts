@@ -244,7 +244,8 @@ export function toPublicStatus(pkg: Package, logs: HandoverLog[], disputes: Disp
 }
 
 export const DISPUTE_CATEGORY_LABEL: Record<DisputeCategory, string> = {
-  BELUM_DITERIMA: "Tertulis diterima, padahal belum",
-  TIDAK_UTUH: "Paket tidak utuh",
-  LAINNYA: "Lainnya",
+  BELUM_DITERIMA: "Paket belum sampai",
+  TIDAK_UTUH: "Isi paket tidak sesuai",
+  PINDAH_DOMISILI: "Penerima sudah pindah domisili",
+  LAINNYA: "Kendala penyaluran lainnya",
 };

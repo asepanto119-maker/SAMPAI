@@ -118,6 +118,12 @@ function Detail({ d }: { d: Dispute }) {
         </div>
         <p className="mt-1 text-label-sm text-muted">Masuk {formatWaktuLengkap(d.created_at)} · via halaman warga</p>
         <p className="mt-3 text-label-lg">{DISPUTE_CATEGORY_LABEL[d.category]}</p>
+        {d.category === "PINDAH_DOMISILI" && (
+          <p className="mt-1 flex items-center gap-2 rounded-md bg-warning-soft/60 p-2 text-body-md text-foreground">
+            <Icon name="location_on" size={16} />
+            Perlu penyesuaian alamat pengantaran di menu Data Alamat Pengantaran sebelum paket diantar ulang.
+          </p>
+        )}
         <blockquote className="mt-1 border-l-4 border-border-strong pl-3 text-body-lg">{d.description}</blockquote>
         {(d.messages?.length ?? 0) > 0 && (
           <div className="mt-4">
